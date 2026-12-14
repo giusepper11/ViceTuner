@@ -20,7 +20,7 @@ body{font:14px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Ro
 .chip.fps{color:var(--txt);font-variant-numeric:tabular-nums}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .dot.ok{background:var(--ok)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:18px 0 22px;padding:4px;background:var(--surf);border:1px solid var(--bdr);border-radius:12px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:18px 0 22px;padding:4px;background:var(--surf);border:1px solid var(--bdr);border-radius:12px}
 .tab{padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font:600 13px inherit;cursor:pointer;transition:.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tab:hover{color:var(--txt)}
 .tab.active{background:var(--surf3);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
@@ -88,12 +88,35 @@ canvas#ftCvs{width:100%;height:78px;display:block;border-radius:6px;background:v
 .rng-wrap{width:100%;justify-content:space-between}
 input[type=range]{flex:1}
 }
+#pane4{font-variant-numeric:tabular-nums}
+#pane4 h2{font-size:20px;letter-spacing:-.4px}
+#pane4 p,#pane4 small,#pane4 th{color:#aaaab4;font-weight:400}
+#pane4 p{margin:7px 0 14px;font-size:13px}
+.bench-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.bench-tools button,.bench-tools select{background:var(--surf3);color:var(--txt);border:1px solid var(--bdr2);border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer}
+#benchStart{background:#006edb;font-weight:600}
+#pane4 button:disabled{opacity:.4;cursor:default}
+#benchProgress{width:100%;height:6px;accent-color:#43a6ff}
+.bench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.bench-grid figure,.bench-table{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:14px}
+.bench-grid canvas{width:100%;height:112px;display:block}
+.bench-grid figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.bench-grid b{color:#64b7ff}
+.bench-grid b+b{color:#46dba7}
+#pane4 table{width:100%;border-collapse:collapse;font-size:13px}
+#pane4 td,#pane4 th{padding:7px 3px;text-align:right;border-bottom:1px solid var(--bdr)}
+#pane4 tr>:first-child{text-align:left}
+#pane4 h3{margin:20px 0 8px;font-size:15px}
+#pane4 input{max-width:100%;color:var(--mut)}
+#benchEvents{max-height:155px;overflow:auto;white-space:pre-wrap;color:#f5c673;font:12px/1.7 monospace}
+#benchCompare{overflow:auto;overflow-wrap:anywhere}
+@media(max-width:640px){.bench-grid{grid-template-columns:1fr}.tab:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <header class="hdr">
 <div class="hdr-in">
-<div class="brand"><img src="/icon.png" alt="" onerror="this.style.display='none'"><h1>ViceTuner<span class="ver" id="ver">v2.2.0</span></h1></div>
+<div class="brand"><img src="/icon.png" alt="" onerror="this.style.display='none'"><h1>ViceTuner<span class="ver" id="ver">v2.3.2-bench.1</span></h1></div>
 <div class="meta"><span class="chip fps" id="fps">-- FPS</span><span class="chip fps" id="tmp" style="display:none">--&deg;C</span><span class="chip"><span class="dot" id="dot"></span><span id="st">Waiting for GTA VI</span></span></div>
 </div>
 </header>
@@ -102,6 +125,7 @@ input[type=range]{flex:1}
 <button class="tab" data-tab="1">Visual Presets</button>
 <button class="tab" data-tab="2">ReShade</button>
 <button class="tab" data-tab="3">Camera &amp; World</button>
+<button class="tab" data-tab="4">Benchmark</button>
 </nav>
 <section class="pane active" id="pane0">
 <div class="warn-bar" id="warnBar"><b>Compatibility warning:</b> Occupied .text cave detected (likely VI-Patch or another GTAVI patch) &mdash; Frame Generation could not attach. Disable other GTAVI patches and restart the game.</div>
@@ -159,8 +183,28 @@ input[type=range]{flex:1}
 </div>
 </div>
 </section>
+<section class="pane" id="pane4">
+<h2>Benchmark</h2>
+<p>Keep this page open. Generated FPS counts successful submissions. TV presentation is not measured. Export before starting another run.</p>
+<div class="bench-tools">
+<select id="benchDuration" aria-label="Duration"><option>30</option><option>60</option><option selected>120</option><option>300</option></select> s
+<button id="benchStart" disabled>Start</button><button id="benchStop" disabled>Stop</button>
+<button id="benchCSV" disabled>CSV</button><button id="benchJSON" disabled>JSON</button>
+</div>
+<progress id="benchProgress" max="120" value="0"></progress>
+<p id="benchStatus" role="status">Waiting for game telemetry</p>
+<div class="bench-grid" id="benchCharts"></div>
+<div class="bench-table" id="benchSummary"></div>
+<h3>Intervals &amp; interruptions</h3>
+<div id="benchEvents">No events</div>
+<h3>Compare two sessions</h3>
+<p>Choose two exported JSON files. Changes are calculated as B minus A. Files stay on this device.</p>
+<div class="bench-tools"><label>A <input type="file" id="benchA" accept=".json"></label><label>B <input type="file" id="benchB" accept=".json"></label></div>
+<div id="benchCompare" role="status"></div>
+</section>
 </div>
 <div class="toast" id="toast"></div>
+<script src="benchmark.js"></script>
 <script>
 const BASE_PRESETS=[{n:'40 &rarr; 80 FrameGen',d:'50% Res &middot; LOD 80% &middot; 120Hz VRR &middot; Smooth FG &middot; LowShad/Refl/Vol',t:'Best FG',c:{fps:40,fg:1,fg_mode:1,refresh_hz:0,res_pct:50,output_res:0,motion_blur:0,low_shadows:1,low_reflections:1,low_volumetric:1,low_bvh:0,lod_scale:80,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'30 &rarr; 60 FrameGen',d:'50% Res &middot; LOD 80% &middot; Smooth FG &middot; Best for 60Hz TVs &amp; 30 FPS',t:'60 Hz TV',c:{fps:30,fg:1,fg_mode:1,refresh_hz:0,res_pct:50,output_res:0,motion_blur:0,low_shadows:1,low_reflections:1,low_volumetric:1,low_bvh:0,lod_scale:80,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'Locked 40 FPS',d:'55% Res &middot; 120Hz Auto &middot; Native (No FG) &middot; NoMB',t:'120 Hz',c:{fps:40,fg:0,refresh_hz:0,res_pct:55,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'Unlocked 60 FPS',d:'50% Res (1080p&rarr;4K) &middot; 60Hz VRR &middot; No FG',t:'VRR 60',c:{fps:60,fg:0,refresh_hz:60,res_pct:50,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}}];
 const PRO_PRESETS=[{n:'40 &rarr; 80 FrameGen',d:'60% Res (PSSR) &middot; 120Hz VRR &middot; Smooth FG',t:'Best FG',c:{fps:40,fg:1,fg_mode:1,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'30 &rarr; 60 FrameGen',d:'60% Res (PSSR) &middot; Smooth FG &middot; Best for 60Hz TVs &amp; 30 FPS',t:'60 Hz TV',c:{fps:30,fg:1,fg_mode:1,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'Locked 40 FPS',d:'60% Res &middot; 120Hz Auto &middot; Native PSSR',t:'120 Hz',c:{fps:40,fg:0,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'Unlocked 60 FPS',d:'55% Res (PSSR) &middot; 60Hz VRR &middot; No FG',t:'VRR 60',c:{fps:60,fg:0,refresh_hz:60,res_pct:55,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}},{n:'HighRes 80%',d:'3072&times;1728 PSSR &middot; Pro HighRes &middot; 40 FPS',t:'Quality',c:{fps:40,fg:0,refresh_hz:0,res_pct:80,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:1,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1}}];
@@ -174,7 +218,7 @@ const ASP_DEF=[{v:0,n:'16:9'},{v:1,n:'21:9'},{v:2,n:'32:9'}];
 let state={preset:0,sliders:{},config:{},camera:{fov_scale:1,aspect_mode:0},lod_lock:0,sky_fix:0,quality_lock:0,is_pro:0,tab:0,no_fg:0,vrr_on:-1};
 const ftHist=[];
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
-function setTab(i){state.tab=(i+4)%4;document.querySelectorAll('.tab').forEach((b,idx)=>b.classList.toggle('active',idx===state.tab));document.querySelectorAll('.pane').forEach((p,idx)=>p.classList.toggle('active',idx===state.tab));}document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab));
+function setTab(i){state.tab=(i+5)%5;document.querySelectorAll('.tab').forEach((b,idx)=>b.classList.toggle('active',idx===state.tab));document.querySelectorAll('.pane').forEach((p,idx)=>p.classList.toggle('active',idx===state.tab));}document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab));
 async function saveCfg(msg){await fetch('/api/config',{method:'POST',body:Object.entries(state.config).map(([k,v])=>k+'='+v).join('&')});if(msg)toast(msg);}
 function renderPresetTiles(elId,list){const el=document.getElementById(elId);el.innerHTML='';list.forEach(p=>{const b=document.createElement('button');b.className='tile';
 const match=Object.entries(p.c).every(([k,v])=>(state.config[k]!=null?+state.config[k]:-99)===v);if(match)b.classList.add('sel');b.innerHTML='<div class="tile-top"><div class="tile-n">'+p.n+'</div><span class="tile-tag">'+(match?'Active':p.t)+'</span></div><div class="tile-d">'+p.d+'</div>';b.onclick=async()=>{Object.assign(state.config,p.c);renderPerf();await saveCfg('Applied: '+b.querySelector('.tile-n').textContent);};el.appendChild(b);});}
@@ -207,11 +251,17 @@ document.getElementById('btnSaveCfg').onclick=()=>saveCfg('Saved to /data/vicetu
 document.getElementById('btnResetCfg').onclick=async()=>{state.config={fps:60,fg:0,fg_mode:1,fg_sharpness:0,fg_depth_fx:0,fg_dof_focus:50,reflex:0,atw:1,lfc:0,shortcuts:1,drs:0,refresh_hz:0,res_pct:50,output_res:0,weather_fix:0,auto_fps:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,motion_blur:1,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0,close_fix:1};renderPerf();await saveCfg('Config reset to defaults');};
 document.getElementById('btnResetSliders').onclick=async()=>{await fetch('/api/preset',{method:'POST',body:'preset=0'});await loadStatus(true);toast('Sliders reset');};
 document.getElementById('btnResetCam').onclick=async()=>{state.camera={fov_scale:1,aspect_mode:0};state.sky_fix=0;state.lod_lock=0;state.quality_lock=0;await fetch('/api/camera',{method:'POST',body:'fov_scale=1.00&aspect_mode=0'});await fetch('/api/antidowngrade',{method:'POST',body:'sky_fix=0&lod_lock=0&quality_lock=0'});renderCam();toast('Camera &amp; Anti-Downgrade reset');};
-async function loadStatus(full=true){try{const r=await fetch('/api/status');
+async function loadStatus(full=true){
+if (loading) { refreshFull ||= full; return; }
+loading=true;
+const request=new AbortController();
+const timeout=setTimeout(()=>request.abort(),1800);
+try{const r=await fetch("/api/status",{signal:request.signal});
+if(!r.ok) throw Error("Status unavailable");
 const j=await r.json();
+bench.receive(j);
 document.getElementById('ver').textContent='v'+j.version;
-const fgAct=j.config&&j.config.fg===1&&j.fg_flips>0;
-const fgMult=(j.config&&j.config.fg_mode===2)?3:2;document.getElementById('fps').textContent=j.live_fps>0?(fgAct?(Math.round(j.live_fps)+' \u2192 '+Math.round(j.live_fps*fgMult)+' FPS'):(j.live_fps.toFixed(1)+' FPS')):'-- FPS';
+document.getElementById('fps').textContent=j.game_attached && j.telemetry_valid!==0 ? j.live_fps.toFixed(1)+' real FPS' : '-- FPS';
 const te=document.getElementById('tmp');if(j.cpu_temp_c>0){te.style.display='inline-flex';te.innerHTML=j.cpu_temp_c+'&deg;C';}else{te.style.display='none';}
 document.getElementById('dot').className='dot'+(j.game_attached?' ok':'');
 document.getElementById('st').textContent=j.game_attached?'GTA VI (PID '+j.pid+')':'Waiting for GTA VI';
@@ -224,7 +274,14 @@ const th=j.cpu_temp_c>0?('CPU '+j.cpu_temp_c+'&deg;C'+(j.soc_temp_c>0?' / SoC '+
 document.getElementById('sysBar').innerHTML='<span><b>'+mdl+'</b> &middot; '+fw+(j.title_id?' &middot; <b>'+j.title_id+'</b>':'')+' &middot; '+hz+vrrTag+'</span>'+(th?'<span><b>'+th+'</b></span>':'');
 const ftMs=j.fg_avg_dt_us>0?(j.fg_avg_dt_us/1000):(j.live_fps>0?(1000/j.live_fps):0);if(ftMs>0){ftHist.push(ftMs);if(ftHist.length>60)ftHist.shift();drawFt();}
 const fgLbl=j.config&&j.config.fg?(j.config.fg_mode===2?'ON (Smooth 3x)':(j.config.fg_mode===1?'ON (Smooth 2x)':'ON (Low-Latency)')):'OFF';
-document.getElementById('infoTxt').innerHTML='<span>FrameTime: <b>'+(ftMs>0?ftMs.toFixed(1)+' ms':'--')+'</b> &middot; FG: <b>'+fgLbl+'</b> &middot; Flips: <b>'+(j.fg_flips||0)+'</b> &middot; Skips: <b>'+(j.fg_skips||0)+'</b>'+(j.lfc_rate>=0?' &middot; VRR LFC: <b>flip rate '+j.lfc_rate+'</b> ('+(j.lfc_changes||0)+' changes)':'')+(th?' &middot; <b>'+th+'</b>':'')+'</span>'+(j.drs_pct>0?'<span>DRS: <b>'+j.drs_pct+'%</b></span>':'');const noFg=j.game_attached&&!j.fg_reg_state?1:0;const vrrOn=typeof j.vrr_on==='number'?j.vrr_on:-1;if(noFg!==state.no_fg||vrrOn!==state.vrr_on){state.no_fg=noFg;state.vrr_on=vrrOn;if(!full)renderPerf();}if(full){state.preset=j.preset;state.sliders=j.sliders;state.config=j.config;state.is_pro=j.is_pro?1:0;state.camera=j.camera||state.camera;state.lod_lock=j.lod_lock||0;state.sky_fix=j.sky_fix||0;state.quality_lock=j.quality_lock||0;state.vrr_on=vrrOn;renderPerf();renderVis();renderSliders();renderCam();}}catch(e){}}document.addEventListener('keydown',e=>{if(e.key==='PageUp')setTab(state.tab-1);else if(e.key==='PageDown')setTab(state.tab+1);});
+document.getElementById('infoTxt').innerHTML='<span>FrameTime: <b>'+(ftMs>0?ftMs.toFixed(1)+' ms':'--')+'</b> &middot; FG: <b>'+fgLbl+'</b> &middot; Flips: <b>'+(j.fg_flips||0)+'</b> &middot; Skips: <b>'+(j.fg_skips||0)+'</b>'+(j.lfc_rate>=0?' &middot; VRR LFC: <b>flip rate '+j.lfc_rate+'</b> ('+(j.lfc_changes||0)+' changes)':'')+(th?' &middot; <b>'+th+'</b>':'')+'</span>'+(j.drs_pct>0?'<span>DRS: <b>'+j.drs_pct+'%</b></span>':'');const noFg=j.game_attached&&!j.fg_reg_state?1:0;const vrrOn=typeof j.vrr_on==='number'?j.vrr_on:-1;if(noFg!==state.no_fg||vrrOn!==state.vrr_on){state.no_fg=noFg;state.vrr_on=vrrOn;if(!full)renderPerf();}if(full){state.preset=j.preset;state.sliders=j.sliders;state.config=j.config;state.is_pro=j.is_pro?1:0;state.camera=j.camera||state.camera;state.lod_lock=j.lod_lock||0;state.sky_fix=j.sky_fix||0;state.quality_lock=j.quality_lock||0;state.vrr_on=vrrOn;renderPerf();renderVis();renderSliders();renderCam();}}catch(e){bench.offline();}finally{
+clearTimeout(timeout); loading=false;
+if(refreshFull){refreshFull=false;loadStatus(true);}
+}}
+document.addEventListener('keydown',e=>{if(e.key==='PageUp')setTab(state.tab-1);else if(e.key==='PageDown')setTab(state.tab+1);});
+let loading=false, refreshFull=false, pollTimer;
+function pollEvery(ms){clearInterval(pollTimer);pollTimer=setInterval(()=>loadStatus(false),ms);}
+const bench=mountBenchmark(pollEvery);
 loadStatus(true);
-setInterval(()=>loadStatus(false),1000);
+pollEvery(1000);
 </script></body></html>

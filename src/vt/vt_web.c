@@ -202,12 +202,13 @@ static void handle_client(int cfd, struct vt_state *st) {
     }
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/api/status") == 0) {
-        char sl_json[512], cfg_json[768], cam_json[128], out[2800];
+        char sl_json[512], cfg_json[768], cam_json[128], out[3200];
         vt_sliders_to_json(&st->sliders, sl_json, sizeof(sl_json));
         vt_config_to_json(&st->cfg, cfg_json, sizeof(cfg_json));
         vt_camera_to_json(&st->cam, cam_json, sizeof(cam_json));
         int len = snprintf(out, sizeof(out),
             "{\"version\":\"%s\",\"game_attached\":%d,\"pid\":%d,"
+            "\"sample_ms\":%lu,\"sample_seq\":%u,\"attach_id\":%u,\"telemetry_valid\":%d,\"fg_valid\":%d,"
             "\"live_fps\":%.1f,\"frame_count\":%llu,\"auto_lod\":%.2f,\"drs_pct\":%u,"
             "\"preset\":%u,\"preset_name\":\"%s\",\"active_overrides\":%u,"
             "\"lod_lock\":%u,\"sky_fix\":%u,\"quality_lock\":%u,"
@@ -219,6 +220,7 @@ static void handle_client(int cfd, struct vt_state *st) {
             "\"title_id\":\"%s\","
             "\"camera\":%s,\"sliders\":%s,\"config\":%s}",
             VT_VERSION, st->game_attached ? 1 : 0, st->game_pid,
+            st->sample_ms, st->sample_seq, st->attach_id, st->telemetry_valid, st->fg_valid,
             (double)st->live_fps, (unsigned long long)st->shm.frame_count,
             (double)st->auto_lod, st->drs_pct, st->cfg.preset, vt_preset_name(st->cfg.preset),
             st->shm.count, st->lod_lock, st->sky_fix, st->quality_lock,
@@ -230,9 +232,10 @@ static void handle_client(int cfd, struct vt_state *st) {
             st->hz120_active, st->vrr_on, (unsigned)st->vrr_min_hz, (unsigned)st->vrr_max_hz, st->fg_cave_conflict,
             st->title_id[0] ? st->title_id : "",
             cam_json, sl_json, cfg_json);
-        if (len > 0) {
-            if (len >= (int)sizeof(out)) len = (int)sizeof(out) - 1;
+        if (len > 0 && (size_t)len < sizeof(out)) {
             send_response(cfd, "200 OK", "application/json", out, (size_t)len);
+        } else {
+            send_response(cfd, "500 Internal Server Error", "application/json", "{}", 2);
         }
         return;
     }

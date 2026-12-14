@@ -18,6 +18,10 @@ struct vt_state {
     uint32_t              lod_lock;
     uint32_t              sky_fix;
     uint32_t              quality_lock;
+    /* Polling does not advance the host snapshot. */
+    unsigned long sample_ms;
+    uint32_t sample_seq, attach_id;
+    int telemetry_valid, fg_valid;
     /* Live FG telemetry sampled from FG_RT_CTX_RVA */
     uint32_t              fg_flips;
     uint32_t              fg_skips;
