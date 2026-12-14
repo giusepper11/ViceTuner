@@ -59,10 +59,10 @@ fg_shader_blob.h: fg/fg_blend.s
 	  echo '};'; } > $@
 	rm -f fg_blend.o fg_blend.bin
 
-vt_ui_blob.h: ../ui/index.html
+vt_ui_blob.h: ../ui/index.html ../ui/benchmark.js
 	{ echo '/* Auto-generated from ui/index.html */'; \
 	  echo 'static const uint8_t VT_UI_HTML[] = {'; \
-	  od -An -tx1 -v ../ui/index.html | awk '{ for (i=1; i<=NF; i++) printf "0x%s,", $$i; printf "\n"; }'; \
+	  awk '/^<script src="benchmark[.]js">/ {print "<script>"; while ((getline line < "../ui/benchmark.js") > 0) print line; print "</script>"; next} {print}' ../ui/index.html | od -An -tx1 -v | awk '{ for (i=1; i<=NF; i++) printf "0x%s,", $$i; printf "\n"; }'; \
 	  echo '};'; } > $@
 
 vt_icon_data.h: ../assets/icon0.png

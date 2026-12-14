@@ -375,6 +375,10 @@ void vt_bridge_attach(uint32_t pid, uint64_t base) {
     g_st.game_pid      = (int)pid;
     g_st.game_base     = base;
     g_st.game_attached = 1;
+    g_st.attach_id++;
+    g_st.sample_seq = 0;
+    g_st.sample_ms = 0;
+    g_st.telemetry_valid = g_st.fg_valid = 0;
     g_last_fc          = 0;
     g_last_exec_cnt    = 0;
     g_low_streak       = 0;
@@ -396,6 +400,7 @@ void vt_bridge_attach(uint32_t pid, uint64_t base) {
 
 void vt_bridge_detach(void) {
     g_st.game_attached = 0;
+    g_st.telemetry_valid = g_st.fg_valid = 0;
     g_st.game_pid      = 0;
     g_st.game_base     = 0;
     g_st.live_fps      = 0.0f;
@@ -556,6 +561,9 @@ void vt_bridge_poll(int timeout_ms) {
     if (now - g_last_fps_ms < 500u) return;
     unsigned long dt = now - g_last_fps_ms;
     g_last_fps_ms = now;
+    g_st.sample_ms = now;
+    g_st.sample_seq++;
+    g_st.telemetry_valid = g_st.fg_valid = 0;
 
     uint64_t fc = 0;
     if (g_io.read_mem((uint32_t)g_st.game_pid, g_st.game_base + VT_TC_SHM_RVA,
@@ -563,6 +571,7 @@ void vt_bridge_poll(int timeout_ms) {
         return;
 
     g_st.shm.frame_count = fc;
+    g_st.telemetry_valid = 1;
     if (g_last_fc == 0 && fc > 0) {
         apply_antidowngrade_to_game(&g_st);
         push_shm_to_game(&g_st);
@@ -705,6 +714,7 @@ void vt_bridge_poll(int timeout_ms) {
                           (uint8_t *)&fctx, sizeof(fctx)) == 0 &&
             fctx.reg_state != 0u) {
             g_st.fg_flips     = fctx.fg_flip_cnt;
+            g_st.fg_valid = (fctx.reg_state & FG_BUFFER_REGISTERED) != 0u;
             g_st.fg_skips     = fctx.fg_skip_cnt;
             g_st.fg_avg_dt_us = fctx.avg_dt_us;
             g_st.fg_rate      = (uint32_t)fctx.game_flip_rate;
