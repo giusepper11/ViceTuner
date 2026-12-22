@@ -286,6 +286,11 @@ int main(void) {
      *   - tracks genuine GPU overload smoothly, ignores pause spikes (>= 42 ms)
      *   - decays all the way back to exact base_us once GPU finishes early again */
     {
+        assert(fg_sched_smooth_step_us(33366u, 0) == 16683u);
+        assert(fg_sched_smooth_step_us(33366u, 1) == 11122u);
+        assert(fg_sched_smooth_step_us(25000u, 0) == 12500u);
+        assert(fg_sched_smooth_step_us(22000u, 1) == 8333u);
+        assert(fg_sched_smooth_step_us(12500u, 0) == 8333u);
         uint32_t sm = 0u;
         for (i = 0; i < 10; i++)
             sm = fg_sched_smooth_update(sm, 25000u, 0, 29000u);

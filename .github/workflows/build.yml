@@ -39,6 +39,9 @@ jobs:
 
       - name: Run host unit & fault-injection tests
         run: |
+          clang-18 -DHOST_TEST -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/core \
+            src/tests/test_startup.c src/core/ps5_sys.c -Wl,--wrap=socket,--wrap=bind -o /tmp/test_startup
+          /tmp/test_startup
           clang-18 -DHOST_TEST -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -Isrc/core -Isrc/fg -Isrc/vt \
             src/tests/test_resolution.c src/core/build_profile.c src/core/ps5_sys.c src/vt/vt_config.c \
             src/vt/vt_timecycle.c src/vt/vt_camera.c src/vt/vt_antidowngrade.c \
@@ -53,6 +56,13 @@ jobs:
             src/vt/vt_timecycle.c src/vt/vt_camera.c src/vt/vt_antidowngrade.c \
             -lm -o /tmp/test_hardening
           /tmp/test_hardening
+          PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk LLVM_CONFIG=/usr/bin/llvm-config-18 make -C src vt_ui_blob.h vt_icon_data.h
+          clang-18 -DHOST_TEST -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -Isrc/core -Isrc/fg -Isrc/lfc -Isrc/vt \
+            src/lsfg/title/discovery.c src/lsfg/title/glue.c src/vt/vt_bridge.c src/vt/vt_antidowngrade.c \
+            src/tests/test_web_status.c src/core/build_profile.c src/vt/vt_config.c \
+            src/vt/vt_timecycle.c src/vt/vt_camera.c \
+            -lm -o /tmp/test_web_status
+          /tmp/test_web_status
 
       - name: Build ELF payload
         env:

@@ -492,7 +492,7 @@ static int vt_mock_write(uint32_t pid, uint64_t addr, const uint8_t *data, uint3
 static void vt_mock_on_cfg_change(const struct vt_config *cfg, int live_only) {
     g_vgame.on_cfg_change_calls++;
     g_vgame.on_cfg_saw_pause120 = vt_bridge_pause120_active();
-    /* Mirrors gtavi-unlockfps.c on_vt_cfg_change() / update_live_globals() / apply_lfc():
+    /* Mirrors on_vt_cfg_change() / update_live_globals() / apply_lfc():
      * must NOT clobber g_TargetFrameTimeUs or wake LFC while pause120 is active. */
     if (live_only && !vt_bridge_pause120_active()) {
         if (cfg->fps > 0u)
@@ -780,7 +780,7 @@ static void test_fg_host_helpers(void) {
         assert(rva + 624u <= FG_PASS2_END_RVA);
         assert(rva + 624u < VT_TC_CAVE_RVA);
 
-        /* FG blob (9117 B > 8368 B) must be rejected instead of overlapping VT/VI-Patch */
+        /* FG blob (9117 B > 8368 B) must be rejected instead of overlapping other code caves */
         assert(fg_find_eboot_cave_rva(tail, sizeof(tail), NULL, 9117u, (size_t)-1, &rva) == 0);
 
         /* Top of cave occupied -> walks down by 0x40 to a clean slot */
@@ -1137,6 +1137,69 @@ static void test_profiles_and_classic_weather(void) {
     }
 }
 
+/* ---- Renderer-reported FrameGen engine session snapshot (LSFG integration) ---- */
+static void test_fg_renderer_status(void) {
+    struct vt_fg_renderer_status st;
+    const struct vt_fg_renderer_status *got;
+
+    /* No snapshot yet: the bridge must report no session and no availability */
+    vt_bridge_set_renderer_status(NULL);
+    got = vt_bridge_renderer_status();
+    assert(got->session == 0ull && got->available == 0u && got->effective == 0u);
+
+    /* A settings change alone can never mark LSFG active: cfg is untouched here */
+    memset(&st, 0, sizeof(st));
+    st.session   = 0x1122334455667788ull;
+    st.available = 3u;   /* normalized to 1 */
+    st.effective = 1u;
+    st.session_state = 99u; /* out of range -> OFF */
+    snprintf(st.fallback, sizeof(st.fallback), "pack \"missing\" \\ path");
+    vt_bridge_publish_renderer_status(NULL, &st);
+    got = vt_bridge_renderer_status();
+    assert(got->session == st.session);
+    assert(got->available == 1u);
+    assert(got->effective == 1u);
+    assert(got->session_state == VT_FG_SESSION_OFF);
+    assert(strchr(got->fallback, '"') == NULL && strchr(got->fallback, '\\') == NULL);
+    assert(strstr(got->fallback, "pack") != NULL);
+
+    /* Counters of a previous session are not attributed to the new one */
+    st.session = 0x2ull;
+    st.session_state = VT_FG_SESSION_ACTIVE;
+    st.pairs = 7u;
+    st.direct = 3u;
+    vt_bridge_set_renderer_status(&st);
+    got = vt_bridge_renderer_status();
+    assert(got->pairs == 0u && got->direct == 0u); /* session change drops stale counters */
+    st.pairs = 9u;
+    st.direct = 1u;
+    vt_bridge_set_renderer_status(&st);
+    got = vt_bridge_renderer_status();
+    assert(got->session == 0x2ull && got->pairs == 9u && got->direct == 1u);
+
+    /* A zero session ends the session: stale status cannot re-enable a retired engine */
+    st.session = 0ull;
+    vt_bridge_set_renderer_status(&st);
+    got = vt_bridge_renderer_status();
+    assert(got->session == 0ull && got->effective == 0u && got->available == 0u);
+    assert(got->pairs == 0u && got->direct == 0u && got->fallback[0] == '\0');
+
+    /* An inactive discovery diagnostic is still interpolated into JSON. */
+    st = (struct vt_fg_renderer_status){.fallback = "no \"swap\"\n"};
+    vt_bridge_set_renderer_status(&st);
+    assert(strcmp(vt_bridge_renderer_status()->fallback, "no  swap  ") == 0);
+
+    /* Detaching reports unavailable even if the last snapshot claimed a session */
+    st.session   = 0x3ull;
+    st.available = 1u;
+    st.effective = 1u;
+    st.session_state = VT_FG_SESSION_ACTIVE;
+    vt_bridge_set_renderer_status(&st);
+    vt_bridge_detach();
+    got = vt_bridge_renderer_status();
+    assert(got->session == 0ull && got->available == 0u);
+}
+
 int main(void) {
     test_transactional_hooks();
     test_heap_rollback();
@@ -1144,6 +1207,7 @@ int main(void) {
     test_pp_flags_abi();
     test_pause120_and_config_save();
     test_fg_host_helpers();
+    test_fg_renderer_status();
     test_profiles_and_classic_weather();
     printf("all hardening, fault-injection & compat tests passed\n");
     return 0;
