@@ -744,6 +744,8 @@
           pl: 'Uproszczony ray tracing',
         },
         Upscaler: { pt: 'Reconstrução', es: 'Reescalado', pl: 'Skalowanie' },
+        'Skip intro': { pt: 'Pular introdução', es: 'Omitir introducción', pl: 'Pomiń intro' },
+        'Rockstar logo': { pt: 'Logo da Rockstar', es: 'Logotipo de Rockstar', pl: 'Logo Rockstar' },
         'DualSense shortcuts': { pt: 'Atalhos DualSense', es: 'Atajos de DualSense', pl: 'Skróty DualSense' },
         'Remove vignette': { pt: 'Remover vinheta', es: 'Quitar viñeta', pl: 'Usuń winietę' },
         'Remove film grain': { pt: 'Remover granulação', es: 'Quitar grano', pl: 'Usuń ziarno' },
@@ -1387,6 +1389,7 @@
         base_highres: 'Experimental HighRes',
         pro_rt_half: 'Reduced ray tracing',
         pro_taa2u: 'Upscaler',
+        skip_intro: 'Skip intro',
         shortcuts: 'DualSense shortcuts',
         no_vignette: 'Remove vignette',
         no_grain: 'Remove film grain',
@@ -1787,6 +1790,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           ) +
           box(
             tr('Settings and support'),
+            sw('skip_intro', tr('Rockstar logo') + ' · ' + hint('skip_intro')) +
             '<div class="flex">' +
               btn('copy', tr('Copy settings')) +
               btn('import', tr('Import')) +
@@ -2000,6 +2004,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           reflex: 0,
           atw: 1,
           lfc: 0,
+          skip_intro: 0,
           shortcuts: 1,
           drs: 0,
           refresh_hz: 0,
