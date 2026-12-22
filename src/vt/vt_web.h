@@ -27,6 +27,9 @@ struct vt_state {
     /* Live LFC telemetry sampled from LFC_RT_CTX_RVA */
     int32_t               lfc_rate;         /* flip rate in effect, -1 = runtime not active */
     uint32_t              lfc_changes;      /* flip rate changes it has made */
+    /* Renderer-reported FrameGen engine session snapshot (cooperating builds).
+     * Copied as one struct from the bridge; never derives cfg. */
+    struct vt_fg_renderer_status fg_status;
     /* Console hardware, thermal & compatibility telemetry */
     int                   cpu_temp_c;
     int                   soc_temp_c;

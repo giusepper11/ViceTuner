@@ -48,6 +48,21 @@ enum vt_hook_rc vt_restore_hook_site(vt_mem_read_fn read_mem, vt_mem_write_fn wr
                                      const uint8_t *orig_bytes, const uint8_t *patch_bytes,
                                      uint32_t site_len);
 
+/* Renderer-reported FrameGen engine session snapshot (see vt_config.h).
+ * The saved fg_engine preference is only a request; this snapshot is the
+ * renderer's acknowledgement of what actually runs. A settings change alone
+ * cannot mark LSFG active. A zero session clears stale status, retaining only
+ * a diagnostic from an otherwise empty OFF snapshot. NULL clears everything. */
+void vt_bridge_set_renderer_status(const struct vt_fg_renderer_status *status);
+const struct vt_fg_renderer_status *vt_bridge_renderer_status(void);
+/* Synchronous vt_title_status_sink for a renderer sharing the bridge thread. */
+static inline void vt_bridge_publish_renderer_status(void *user,
+                                                     const struct vt_fg_renderer_status *status)
+{
+    (void)user;
+    vt_bridge_set_renderer_status(status);
+}
+
 /* Runtime Diagnostics Mode: formats JSON report (hook states, compat flags, dry-run check). */
 int vt_bridge_diagnostics_json(char *buf, size_t cap, int dry_run);
 

@@ -1,4 +1,4 @@
-/* build_profile.c -- Verified GTA VI build profiles (01.000-01.002 & 01.003.001). */
+/* build_profile.c -- Verified game build profiles (01.000-01.002 & 01.003.001). */
 #include "build_profile.h"
 #include "patch_data.h"
 

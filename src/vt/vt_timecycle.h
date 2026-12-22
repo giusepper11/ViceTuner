@@ -1,4 +1,4 @@
-/* vt_timecycle.h -- GTA VI live Timecycle / PS5 ReShade & FPS counter hook. */
+/* vt_timecycle.h -- Live Timecycle / PS5 ReShade & FPS counter hook. */
 #ifndef VT_TIMECYCLE_H
 #define VT_TIMECYCLE_H
 

@@ -1,5 +1,5 @@
 /* lfc_runtime.c -- position-independent low-framerate-compensation (LFC) runtime
- * injected into GTAVI's .text tail cave.
+ * injected into the game's .text tail cave.
  *
  * Keeps the console's flip rate at the value that fits the game's frame time (the
  * policy and its reasons are in lfc_sched.h; this file is only plumbing). Nothing is

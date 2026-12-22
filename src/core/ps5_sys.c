@@ -5,7 +5,8 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#include <signal.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -52,11 +53,6 @@ unsigned long elapsed_ms(void) {
     clock_gettime(CLOCK_MONOTONIC, &t);
     return (unsigned long)((long long)(t.tv_sec - g_t0.tv_sec) * 1000 +
                            (t.tv_nsec - g_t0.tv_nsec) / 1000000);
-}
-
-void ps5_log_open(const char *log_dir, const char *log_path) {
-    mkdir(log_dir, 0777);
-    g_log = fopen(log_path, "w");
 }
 
 void ps5_log_flush(void) {
@@ -131,91 +127,65 @@ static void write_pid_file(void) {
     f = fopen(tmp, "w");
     if (!f)
         return;
-    if (fprintf(f, "%ld\n", (long)getpid()) > 0 && fflush(f) == 0 && fclose(f) == 0) {
-        if (rename(tmp, PID_PATH) != 0)
-            remove(tmp);
-    } else {
-        fclose(f);
+    int written = fprintf(f, "%ld\n", (long)getpid()) > 0;
+    if (fclose(f) != 0 || !written || rename(tmp, PID_PATH) != 0)
         remove(tmp);
-    }
 #endif
 }
 
-static void stop_old_instance(const char *proc_name, int sig) {
-#ifndef HOST_TEST
-    pid_t me = getpid();
-    pid_t file_pid = 0;
-    FILE *f = fopen(PID_PATH, "r");
-    if (f) {
-        long p = 0;
-        if (fscanf(f, "%ld", &p) == 1 && p > 0 && (pid_t)p != me)
-            file_pid = (pid_t)p;
-        fclose(f);
-    }
-    {
-        int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
-        size_t size = 0;
-        uint8_t *buf, *ptr;
-        if (!sysctl(mib, 4, NULL, &size, NULL, 0) && size > 0 && (buf = malloc(size))) {
-            if (!sysctl(mib, 4, buf, &size, NULL, 0)) {
-                for (ptr = buf; ptr < buf + size;) {
-                    struct kinfo_proc *ki = (struct kinfo_proc *)ptr;
-                    if (ki->ki_structsize <= 0)
-                        break;
-                    ptr += ki->ki_structsize;
-                    if (ki->ki_pid <= 0 || ki->ki_pid == me)
-                        continue;
-                    /* Only signal a PID (including one from PID_PATH) after verifying its
-                     * process identity matches proc_name, preventing recycled-PID kills. */
-                    if (!strcmp(ki->ki_tdname, proc_name) || !strcmp(ki->ki_comm, proc_name)) {
-                        kill(ki->ki_pid, sig);
-                        if (ki->ki_pid == file_pid)
-                            file_pid = 0;
-                    }
-                }
-            }
-            free(buf);
-        }
-    }
-#else
-    (void)proc_name;
-    (void)sig;
-#endif
-}
+/* Only the lock owner may rotate the session log or publish a PID. */
+enum instance_result ps5_start_instance(const char *log_dir, uint16_t lock_port) {
+    char path[PATH_MAX], previous[PATH_MAX];
+    struct sockaddr_in sa = {0};
+    if (g_lock >= 0)
+        return INSTANCE_BUSY;
+    if (strlen(log_dir) + sizeof("/vicetuner.log.previous") > sizeof(path))
+        return INSTANCE_ERROR;
 
-int lock_instance(const char *proc_name, uint16_t lock_port, int *replaced) {
-    struct sockaddr_in sa;
-    int attempt;
+    mkdir(log_dir, 0777);
+    snprintf(path, sizeof(path), "%s/startup.log", log_dir);
+    g_log = fopen(path, "a");
+    if (!g_log)
+        logmsg("WARN", "cannot open startup log errno=%d", errno);
+    logmsg("INFO", "startup pid=%ld lock port=%u", (long)getpid(), (unsigned)lock_port);
+    ps5_log_flush();
 
-    *replaced = 0;
     g_lock = socket(AF_INET, SOCK_DGRAM, 0);
-    if (g_lock < 0)
-        return 0;
-    memset(&sa, 0, sizeof(sa));
+    if (g_lock < 0) {
+        logmsg("ERROR", "pid=%ld lock socket failed errno=%d", (long)getpid(), errno);
+        return INSTANCE_ERROR;
+    }
     sa.sin_family = AF_INET;
     sa.sin_port = htons(lock_port);
     sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (!bind(g_lock, (struct sockaddr *)&sa, sizeof(sa))) {
-        write_pid_file();
-        return 0;
-    }
-
-    /* Issue #50: replace an older running daemon so updated config takes effect */
-    stop_old_instance(proc_name, SIGTERM);
-    for (attempt = 0; attempt < 26; attempt++) {
-        if (attempt == 20)
-            stop_old_instance(proc_name, SIGKILL);
-        usleep(50000);
-        if (!bind(g_lock, (struct sockaddr *)&sa, sizeof(sa))) {
-            *replaced = 1;
-            write_pid_file();
-            return 0;
+    if (bind(g_lock, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+        int err = errno;
+        close(g_lock);
+        g_lock = -1;
+        if (err == EADDRINUSE) {
+            logmsg("WARN", "pid=%ld lock port in use", (long)getpid());
+            return INSTANCE_BUSY;
         }
+        logmsg("ERROR", "pid=%ld lock bind failed errno=%d", (long)getpid(), err);
+        return INSTANCE_ERROR;
     }
 
-    close(g_lock);
-    g_lock = -1;
-    return -1;
+    logmsg("INFO", "pid=%ld lock acquired", (long)getpid());
+    ps5_log_flush();
+    if (g_log)
+        fclose(g_log);
+    g_log = NULL;
+    snprintf(path, sizeof(path), "%s/vicetuner.log", log_dir);
+    snprintf(previous, sizeof(previous), "%s/vicetuner.log.previous", log_dir);
+    if (rename(path, previous) != 0 && errno != ENOENT)
+        logmsg("WARN", "log rotation failed errno=%d, appending", errno);
+    g_log = fopen(path, "a");
+    if (!g_log)
+        logmsg("WARN", "cannot open session log errno=%d", errno);
+    logmsg("INFO", "session started pid=%ld", (long)getpid());
+    ps5_log_flush();
+    write_pid_file();
+    return INSTANCE_OK;
 }
 
 int proc_read(uint32_t pid, uint64_t addr, uint8_t *out, uint32_t len) {

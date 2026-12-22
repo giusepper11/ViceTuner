@@ -2,9 +2,10 @@
  * cave for Frame Generation (RDNA2 MCFG compute shader + adaptive pacing). */
 #include "fg_runtime.h"
 #include "fg_sched.h"
+#include "lsfg/title/observe.h"
 
 _Static_assert((FG_DESC0_OFF ^ 0x300ull) == FG_DESC1_OFF, "DESC0/DESC1 xor toggle");
-_Static_assert(FG_SCHED_OFF + sizeof(struct fg_pace_ctl) <= FG_DESC0_OFF,
+_Static_assert(FG_SCHED_OFF + sizeof(struct fg_pace_ctl) + sizeof(struct fg_pace_captures) <= FG_DESC0_OFF,
                "fg_pace_ctl overlaps FG_DESC0_OFF");
 _Static_assert(FG_SHADER_OFF + sizeof(((struct fg_rt_syms *)0)->shader_code) <= FG_CB0_OFF,
                "shader_code overlaps FG_CB0_OFF");
@@ -109,7 +110,7 @@ static inline int is_fg_buf(int32_t cb) {
 }
 static inline int is_60hz_mode(const struct fg_rt_ctx *c, uint32_t base_us) {
     /* True ONLY on real 60 Hz TVs (SetFlipRate(1) at 30 FPS). On 120 Hz HDMI
-     * GTA VI requests rate==3 for 30 FPS; use full 120 Hz symmetric pacing there. */
+     * The game requests rate==3 for 30 FPS; use full 120 Hz symmetric pacing there. */
     return __atomic_load_n(&c->game_flip_rate, __ATOMIC_RELAXED) == 1 && base_us > 28000u;
 }
 static FG_NOINLINE int pace_active(const struct fg_rt_syms *s, const struct fg_rt_ctx *c) {
@@ -333,9 +334,7 @@ static FG_NOINLINE void pace_smooth_slot(const struct fg_rt_syms *s, struct fg_r
         sched->smooth_us = sm_us;
     }
     int do_3x = (fmode_cfg == 2u && !is_60hz && sm_us <= 36000u && base_us >= 22000u);
-    uint32_t step_us = do_3x ? (sm_us / 3u) : (sm_us >> 1);
-    if (step_us < 8333u)
-        step_us = 8333u;
+    uint32_t step_us = fg_sched_smooth_step_us(sm_us, do_3x);
     int64_t fg_arg = (sarg > 0) ? (sarg - 1) : 0;
     int mid_ok = 0, two_ok = 0;
     uint32_t pp_on = (ctrl->pp_flags & 0x3ffu) != 0u;
@@ -398,12 +397,28 @@ done:
     __atomic_store_n(&sched->held_head, qh + 1u, __ATOMIC_RELEASE);
     __atomic_store_n(&sched->pace_busy, 0u, __ATOMIC_RELEASE);
 }
+static inline struct fg_pace_captures *pace_captures(struct fg_pace_ctl *sched) {
+    return (struct fg_pace_captures *)(sched + 1);
+}
+
+/* TLS samples are opaque diagnostics. Either thread may hold non-pointer data. */
+static inline void capture_tls_once(uint64_t *slot) {
+    if (!__atomic_load_n(slot, __ATOMIC_RELAXED)) {
+        uint64_t sample, empty = 0;
+        __asm__ volatile("movq %%fs:-0x28, %0" : "=r"(sample));
+        if (sample)
+            __atomic_compare_exchange_n(slot, &empty, sample, 0,
+                                        __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+    }
+}
+
 static void *fg_pace_thread(void *arg) {
     const struct fg_rt_syms *s = fg_syms();
     struct fg_rt_ctx *c = fg_ctx(s);
     struct fg_pace_ctl *sched = fg_sched(c);
     if (!sched)
         return 0;
+    capture_tls_once(&pace_captures(sched)->cap_pace_tls_va);
     uint32_t last_rf = __atomic_load_n(&sched->real_flips, __ATOMIC_ACQUIRE);
     uint32_t idle_spins = 0u;
     uint64_t last_fg_flip_us = 0ull;
@@ -633,6 +648,13 @@ static FG_NOINLINE uint32_t dispatch_fg_compute(const struct fg_rt_syms *s, stru
     info.cmd_va = cb_va;
     info.num_dwords = 50u;
     info.flags = 0u;
+    /* pace-submit: &info is the only pointer argument. This stack address
+     * is valid only across the submit. M2 logs it and never dereferences it. */
+    if (!__atomic_load_n(&c->gpu_ctx_va, __ATOMIC_RELAXED)) {
+        uint64_t empty = 0;
+        __atomic_compare_exchange_n(&c->gpu_ctx_va, &empty, (uint64_t)(uintptr_t)&info,
+                                    0, __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+    }
     c->gpu_rc1 = ((fn_agc_compute_t)(uintptr_t)s->fn_agc_compute)(0x48u, &info);
     if (c->gpu_rc1 == 0) {
         __atomic_store_n(&c->pending_seq, seq, __ATOMIC_RELEASE);
@@ -758,7 +780,7 @@ static FG_NOINLINE void init_fg_dmem(const struct fg_rt_syms *s, struct fg_rt_ct
             c->fg_buf_phys = (uint64_t)phys;
             struct fg_pace_ctl *sc = (struct fg_pace_ctl *)(uintptr_t)((uint64_t)(uintptr_t)va + FG_SCRATCH_OFF + FG_SCHED_OFF);
             __asm__("" : "+r"(sc));
-            zerodw(sc, (uint32_t)(sizeof(*sc) / sizeof(uint32_t)));
+            zerodw(sc, (uint32_t)((sizeof(*sc) + sizeof(struct fg_pace_captures)) / sizeof(uint32_t)));
             *(volatile uint32_t *)&sc->prev_wait_us = FG_SCHED_WAIT_UNKNOWN;
             __atomic_store_n(&c->fg_buf_va, (uint64_t)(uintptr_t)va, __ATOMIC_RELEASE);
         }
@@ -1002,8 +1024,10 @@ __attribute__((used, visibility("hidden")))
 int64_t fg_hook_submit_dcb(uint64_t a0, uint64_t a1, uint64_t a2,
                            uint64_t a3, uint64_t a4, uint64_t a5) {
     const struct fg_rt_syms *s = fg_syms();
-    struct fg_pace_ctl *sched = fg_sched(fg_ctx(s));
+    struct fg_rt_ctx *c = fg_ctx(s);
+    struct fg_pace_ctl *sched = fg_sched(c);
     if (sched) {
+        capture_tls_once(&pace_captures(sched)->cap_dcb_tls_va);
         uint32_t qh = __atomic_load_n(&sched->held_head, __ATOMIC_ACQUIRE);
         uint32_t qt = __atomic_load_n(&sched->held_tail, __ATOMIC_ACQUIRE);
         if ((qt - qh) - 1u < 4u) {

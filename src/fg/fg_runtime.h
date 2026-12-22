@@ -1,4 +1,4 @@
-/* fg_runtime.h -- shared ABI between gtavi-unlockfps.elf and the injected
+/* fg_runtime.h -- shared ABI between the ViceTuner payload and the injected
  * position-independent Frame Generation C runtime (fg_runtime.c). */
 #pragma once
 #include <stdint.h>
@@ -202,7 +202,7 @@ struct fg_rt_ctx {
     uint64_t swap_bufs[2];     /* +0x48: game's buf[0] & buf[1] VAs */
     uint32_t exec_mode;        /* +0x58: 6 = TAA2U, 5 = PSSR */
     int32_t  flip_st_rc;       /* +0x5c: sceVideoOutGetFlipStatus rc */
-    uint64_t gpu_ctx_va;       /* +0x60: fs:[-0x28] RAGE AGC GPU context */
+    uint64_t gpu_ctx_va;       /* +0x60: fs:[-0x28] game's AGC GPU context */
     int32_t  game_flip_rate;   /* +0x68: last rate passed to SetFlipRate */
     int32_t  test_flip_rc;     /* +0x6c: rc of last SubmitFlip(buf[2]) */
     uint64_t flip_st_raw[8];   /* +0x70..+0xaf: first 64B of SceVideoOutFlipStatus */

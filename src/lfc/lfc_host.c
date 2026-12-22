@@ -134,7 +134,7 @@ int lfc_runtime_start(uint32_t pid, uint64_t base) {
     cur_fst = read_got(pid, base + fst_got_rva);
     ctx.fn_next_flip_rate = read_got(pid, base + sfr_got_rva);
     if ((cur_fst == 0ull && ctx.fn_next_flip_rate == 0ull) || kill((pid_t)pid, 0) != 0) {
-        logmsg("INFO", "lfc: GTAVI exited before install (GOT unreadable); skipped");
+        logmsg("INFO", "lfc: game exited before install (GOT unreadable); skipped");
         return 0;
     }
     fg_cave = fg_runtime_cave_va(pid, base);

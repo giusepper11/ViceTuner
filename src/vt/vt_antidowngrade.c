@@ -7,7 +7,7 @@
  *   0x64b7481..0x64b7559 -> read 0.0f (dynamic darkening 0x2c2..0x2da)
  * They used to read our own {1,1,1,1, 0,0,0,0} written at 0xdc86700 in .bss, but the game uses that memory too, so
  * with the fix on at launch the multipliers became whatever the game wrote there: a very dark picture until the fix
- * was toggled. Same sites, new targets as VI-Patch's "No Dark Edges" (research and patch by OverkillLabs3). */
+ * was toggled. These patches keep the sites and change their targets (research and patch by OverkillLabs3). */
 const struct vt_patch_site VT_SKY_FIX_SITES[VT_SKY_FIX_COUNT] = {
     { 0x64b7466u, 8, {0xc5,0xf8,0x10,0x05,0xfe,0x2b,0x2e,0x07},      {0xc5,0xf8,0x10,0x05,0xe2,0x76,0x7c,0x03} },
     { 0x64b7481u, 8, {0xc5,0xfa,0x10,0x05,0xff,0x2b,0x2e,0x07},      {0xc5,0xfa,0x10,0x05,0x57,0xf7,0x7d,0x03} },

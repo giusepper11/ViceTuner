@@ -14,13 +14,14 @@ struct eboot_proc {
 
 void ps5_sys_init_clock(void);
 unsigned long elapsed_ms(void);
-void ps5_log_open(const char *log_dir, const char *log_path);
+
 void ps5_log_flush(void);
 void ps5_sys_cleanup(void);
 void notify(const char *fmt, ...);
 void notify_raw(const char *fmt, ...);
 
-int  lock_instance(const char *proc_name, uint16_t lock_port, int *replaced);
+enum instance_result { INSTANCE_OK, INSTANCE_BUSY, INSTANCE_ERROR };
+enum instance_result ps5_start_instance(const char *log_dir, uint16_t lock_port);
 int  eboot_base(uint32_t pid, uint64_t *base);
 int  verify_rw_scratch_page(uint32_t pid, uint64_t base, uint32_t rva, uint32_t size);
 int  list_eboot_procs(struct eboot_proc out[MAX_EBOOTS], unsigned *count);

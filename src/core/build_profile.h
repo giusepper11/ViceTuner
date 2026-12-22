@@ -1,4 +1,4 @@
-/* build_profile.h -- Runtime GTA VI eboot.bin build profiles (01.000-01.002 & 01.003.001). */
+/* build_profile.h -- Runtime eboot.bin build profiles (01.000-01.002 & 01.003.001). */
 #ifndef VT_BUILD_PROFILE_H
 #define VT_BUILD_PROFILE_H
 

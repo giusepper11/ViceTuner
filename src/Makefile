@@ -17,6 +17,11 @@ TOOL_VERSION := $(shell sed -n 's/^\#define TOOL_VERSION "\(.*\)"/\1/p' gtavi-un
 ELF := ViceTuner_v$(TOOL_VERSION).elf
 
 CFLAGS := -Wall -Wextra -Werror -Os -I. -Icore -Ifg -Ilfc -Ivt
+CFLAGS += -Ilsfg/title -Ifg/lsfg -I../lsfg-private/OpenFramePS5/games/present/native_graph \
+          -I../lsfg-private/ps5-fgng/gpu -I../lsfg-private/ps5-fgng/common
+# frame_generation.c requires ps5platform/kernel.h, and present_routing.c needs its vt_fgt_submit.
+TITLE_SRCS := lsfg/title/discovery.c lsfg/title/glue.c lsfg/title/final_color.c \
+              lsfg/title/frame_capture.c lsfg/title/observe.c lsfg/title/drill.c
 CORE_SRCS := gtavi-unlockfps.c core/build_profile.c core/ps5_sys.c core/ptwalk.c core/force120_host.c core/heap_patch.c fg/fg_host.c lfc/lfc_host.c
 VT_SRCS := vt/vt_bridge.c vt/vt_config.c vt/vt_web.c vt/vt_timecycle.c vt/vt_camera.c vt/vt_antidowngrade.c vt/vt_mediatile.c
 VT_LIBS := -lSceIpmi -lSceAppInstUtil -lSceUserService -lSceSystemService -lSceVideoOut -lSceRegMgr
@@ -72,7 +77,7 @@ vt_icon_data.h: ../assets/icon0.png
 	  echo '};'; } > $@
 
 gtavi: fg_runtime_blob.h lfc_runtime_blob.h fg_shader_blob.h vt_ui_blob.h vt_icon_data.h
-	$(CC) $(CFLAGS) -o "$(ELF)" $(CORE_SRCS) $(VT_SRCS) $(VT_LIBS)
+	$(CC) $(CFLAGS) -o "$(ELF)" $(CORE_SRCS) $(VT_SRCS) $(TITLE_SRCS) $(VT_LIBS)
 
 send: gtavi
 	$(PS5_DEPLOY) -h $(PS5_HOST) -p $(PS5_PORT) "$(ELF)"

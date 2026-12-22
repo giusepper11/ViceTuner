@@ -15,7 +15,7 @@
  * (kernel_copyin/kernel_copyout/kernel_get_proc) in place of ps5debug-NG's own
  * fast variants, and dropping its diagnostics and network plumbing.
  *
- * Because this file is GPL-3.0, the whole rdr2-60fps payload is distributed
+ * Because this file is GPL-3.0, the ViceTuner payload is distributed
  * under GPL-3.0 (see LICENSE).
  */
 #include <stdint.h>
