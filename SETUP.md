@@ -2,7 +2,7 @@
 
 On first run, ViceTuner creates `/data/vicetuner/config.txt` with default settings *(existing `/data/gtavi-unlockfps/fps.txt` configs and legacy `fg_probe=` keys are migrated automatically)*. You can edit settings live via the **Web UI (`http://<PS5-IP>:6160`)** or over FTP without rebuilding; out-of-range values are clamped to safe defaults.
 
-> **Not sure what to pick?** Use the **one-click presets** in the Web UI (**Quick** tab) or see **[SETTINGS.md](SETTINGS.md)** for ready-to-use **PS5 Fat/Slim** & **PS5 Pro** presets.
+> **Not sure what to pick?** Use the **game profiles** in the Web UI (**Home** tab) or see **[SETTINGS.md](SETTINGS.md)** for ready-to-use **PS5 Fat/Slim** & **PS5 Pro** presets.
 
 ## Default `config.txt`
 
@@ -53,7 +53,7 @@ no_lens_dist=0
 | **`refresh_hz`** | `auto` / `60` / `120` | `auto` | Built-in HDMI 120 Hz negotiation (no `ps-patch-system` needed). **`auto`** and **`120`** enable 120 Hz when supported and fall back to 60 Hz on 60 Hz TVs (load payload **before** launching GTAVI); **`60`** keeps stock 60 Hz. |
 | **`output_res`** | `0` / `1440` / `1080` | `0` | *(Experimental)* Changes output resolution (`0` = 4K, `1440` = 1440p, `1080` = 1080p) instead of upscaling to 4K. Keep PS5 System HDR and in-game HDR matched (or PS5 HDR set to *On When Supported*) when using `1080` on a 4K TV to avoid a 1/4-screen viewport crop. |
 | **`motion_blur`** | `0` / `1` | `1` | `[LIVE]` `1` = stock; `0` = disables motion blur for sharper motion (recommended with `fg=1` or `res_pct=50`). |
-| **`fg`** | `0` / `1` | `0` | `1` = native PS5 GPU **Frame Generation** (64 MB RAM, auto HDR & SDR) for `30 -> 60`, `30 -> 90`, `40 -> 80`, or `40 -> 120 FPS`. **Must be enabled (`fg=1`) before launching GTAVI** so ViceTuner can reserve 64 MB from the Main Pool and register the 3rd and 4th swapchain buffers (`buf[2]` & `buf[3]`) at boot; once launched with `fg=1`, pausing/resuming FG and switching modes apply live in Web UI (**Quick** / **Tuning -> Frame Generation & Post-FX**). |
+| **`fg`** | `0` / `1` | `0` | `1` = native PS5 GPU **Frame Generation** (64 MB RAM, auto HDR & SDR) for `30 -> 60`, `30 -> 90`, `40 -> 80`, or `40 -> 120 FPS`. **Must be enabled (`fg=1`) before launching GTAVI** so ViceTuner can reserve 64 MB from the Main Pool and register the 3rd and 4th swapchain buffers (`buf[2]` & `buf[3]`) at boot; once launched with `fg=1`, pausing/resuming FG and switching modes apply live in Web UI (**Frame Gen**). |
 | **`fg_mode`** | `0` / `1` / `2` / `3` | `1` | `[LIVE]` Frame Generation mode: `1` = **Smooth 2x** *(default, bidirectional `N-1 <-> N`, cleanest for `30 -> 60` & `40 -> 80 FPS`)*; `0` = **Low-Latency 2x** *(forward `N+0.5` + DualSense ATW, 0 ms holdback)*; `3` = **MOTION 2x** (five depth samples and adaptive blending), `2` = **Smooth 3x** *(`30 -> 90` & `40 -> 120 FPS` on 120 Hz, auto-falls back to 2x on 60 Hz or when adaptive base frame times exceed `36 ms`)*. |
 | **`fg_enhanced_hud`** | `0` / `1` | `0` | `[LIVE]` Protect translucent HUD pixels in MOTION 2x only. |
 | **`fg_sharpness`** | `0`–`100` | `0` | `[LIVE]` Requires active `fg=1`. Native PS5 Oberon (`gfx1013`) RIS-style **Motion-Aware RCAS Sharpening** (`0` = OFF, `35`–`50` recommended to counter bilinear softness at `res_pct=50`). Runs uniformly on both real and generated frames in Smooth 2x (zero flicker between frames; 0 ms cost when OFF). |
@@ -118,7 +118,7 @@ All options below default to **`0`** and require loading the payload **before** 
 | **`no_lens_dist`** | `0` / `1` | `0` | `[LIVE]` ReShade PostFX: disables subtle fish-eye edge lens distortion (great with high Camera FOV). |
 | **`web_port`** | `1024`–`65535` | `6160` | TCP port for the built-in ViceTuner Web UI (`http://<PS5-IP>:<web_port>`). |
 
-> **DualSense In-Game Shortcuts (`L1 + R1` held, `L2`/`R2` released):** Works across FrameGen, VRR LFC, and native modes (60 Hz & 120 Hz) without opening the Web UI (toggleable live via **DualSense Shortcuts** / `shortcuts=0` in **Tuning -> Graphics, Memory & Extras** when entering phone cheat codes):
+> **DualSense In-Game Shortcuts (`L1 + R1` held, `L2`/`R2` released):** Works across FrameGen, VRR LFC, and native modes (60 Hz & 120 Hz) without opening the Web UI (toggleable live via **DualSense shortcuts** / `shortcuts=0` in **System → DualSense** when entering phone cheat codes):
 > * **`L1 + R1 + D-Pad Up`:** Cycle **FrameGen Mode** (`Low-Latency 2x -> Smooth 2x -> MOTION 2x -> Smooth 3x` on 120 Hz, or `Low-Latency 2x -> Smooth 2x -> MOTION 2x` on 60 Hz) live.
 > * **`L1 + R1 + D-Pad Down`:** Toggle **Minigame Mode (30 FPS)** on/off.
 > * **`L1 + R1 + D-Pad Left / Right`:** Cycle all **16 ReShade presets** live.

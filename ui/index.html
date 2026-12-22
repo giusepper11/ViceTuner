@@ -1,618 +1,2387 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ViceTuner</title>
-<style>
-:root{
-  --bg:#080a10;--card:rgba(19,22,31,.92);--card2:rgba(28,33,46,.95);
-  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
-  --txt:#f3f5fa;--mut:#949db0;--acc:#38bdf8;--acc2:#f472b6;
-  --ok:#34d399;--warn:#fbbf24;--err:#f87171;--r:16px
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{
-  background:radial-gradient(900px 420px at 12% -10%,rgba(244,114,182,.11),transparent 60%),
-             radial-gradient(800px 420px at 88% -10%,rgba(56,189,248,.12),transparent 60%),
-             var(--bg);
-  color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  font-size:15px;line-height:1.4;min-height:100vh;padding-bottom:44px
-}
-button,select,input,summary{font:inherit;color:inherit}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{
-  outline:none;box-shadow:0 0 0 3px rgba(56,189,248,.78)!important;border-color:var(--acc)!important
-}
-.hdr{
-  position:sticky;top:0;z-index:30;
-  background:rgba(8,10,16,.84);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid var(--line)
-}
-.hdr-in{
-  max-width:960px;margin:0 auto;padding:12px 18px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap
-}
-.brand{display:flex;align-items:center;gap:11px}
-.brand img{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2)}
-.brand h1{font-size:18px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
-.ver{font-size:11px;font-weight:600;color:var(--acc);background:rgba(56,189,248,.13);border:1px solid rgba(56,189,248,.28);padding:2px 7px;border-radius:99px}
-.hero-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.chip{
-  display:inline-flex;align-items:center;gap:7px;min-height:34px;
-  padding:5px 12px;border-radius:99px;background:var(--card2);
-  border:1px solid var(--line);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums
-}
-.chip.fps{color:#fff;background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(244,114,182,.16));border-color:rgba(56,189,248,.38);font-size:14px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
-.dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.7)}
-.wrap{max-width:960px;margin:0 auto;padding:16px 18px 0}
-.tabs{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px
-}
-.tab{
-  min-height:44px;border:1px solid transparent;border-radius:10px;background:transparent;
-  color:var(--mut);font-size:14px;font-weight:600;cursor:pointer;transition:.15s
-}
-.tab:hover{color:var(--txt)}
-.tab.active{
-  color:#fff;background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(244,114,182,.15));
-  border-color:rgba(56,189,248,.4)
-}
-.sys-bar{
-  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
-  padding:10px 14px;margin-bottom:14px;border-radius:12px;
-  background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mut)
-}
-.sys-bar b{color:var(--txt);font-weight:600}
-.warn-bar{
-  display:none;padding:11px 14px;margin-bottom:12px;border-radius:12px;
-  background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.42);
-  color:#fde68a;font-size:13px;line-height:1.45
-}
-.warn-bar.err{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.45);color:#fecaca}
-.warn-bar.show{display:block}
-.pane{display:none}.pane.active{display:block}
-.sec{margin-bottom:18px}
-.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 9px}
-.sec-t{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
-.sec-note{font-size:12px;color:var(--mut)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.grid-vis{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
-.tile{
-  text-align:left;min-height:84px;padding:14px 15px;border-radius:var(--r);
-  background:var(--card);border:1px solid var(--line);cursor:pointer;
-  transition:.15s;display:flex;flex-direction:column;justify-content:space-between;gap:6px
-}
-.tile:hover{background:var(--card2);border-color:var(--line2)}
-.tile.sel{
-  background:linear-gradient(145deg,rgba(56,189,248,.16),rgba(244,114,182,.09));
-  border-color:rgba(56,189,248,.65)
-}
-.tile-top{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
-.tile-n{font-size:15px;font-weight:700;color:var(--txt)}
-.tile-tag{
-  font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;
-  background:rgba(255,255,255,.08);color:var(--mut)
-}
-.tile.sel .tile-tag{background:var(--acc);color:#06121c}
-.tile-d{font-size:12px;color:var(--mut);line-height:1.35}
-.swatch{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.row{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;
-  padding:13px 16px;border-top:1px solid var(--line);min-height:58px
-}
-.row:first-child{border-top:0}
-.row.dis{opacity:.48}
-.rl{font-size:14px;font-weight:600;color:var(--txt)}
-.rs{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.35}
-.sw{
-  position:relative;flex:none;width:54px;height:32px;border-radius:99px;border:1px solid var(--line2);
-  background:#232938;cursor:pointer;transition:.16s
-}
-.sw::after{
-  content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
-  background:#fff;transition:.16s;box-shadow:0 2px 5px rgba(0,0,0,.35)
-}
-.sw.on{background:var(--acc);border-color:var(--acc)}
-.sw.on::after{transform:translateX(22px)}
-.seg{
-  display:inline-flex;flex-wrap:wrap;gap:4px;background:rgba(8,10,16,.65);
-  border:1px solid var(--line);border-radius:11px;padding:3px
-}
-.seg-b{
-  min-height:36px;padding:5px 11px;border:0;border-radius:8px;background:transparent;
-  color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;transition:.14s
-}
-.seg-b:hover{color:var(--txt)}
-.seg-b.on{background:var(--acc);color:#06121c}
-.sel-box{
-  min-height:40px;padding:6px 12px;border-radius:10px;background:var(--card2);
-  border:1px solid var(--line2);color:var(--txt);font-size:14px;font-weight:600;cursor:pointer
-}
-.rng-wrap{display:flex;align-items:center;gap:8px;flex:none}
-.rng-wrap input[type=range]{width:128px;accent-color:var(--acc);height:24px;cursor:pointer}
-.stp{
-  width:36px;height:36px;border-radius:9px;border:1px solid var(--line2);
-  background:var(--card2);font-size:16px;font-weight:700;cursor:pointer
-}
-.val{min-width:48px;text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
-details.acc{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-  margin-bottom:12px;overflow:hidden
-}
-details.acc summary{
-  list-style:none;cursor:pointer;padding:14px 16px;min-height:52px;
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  font-size:14px;font-weight:700;background:rgba(255,255,255,.02)
-}
-details.acc summary::-webkit-details-marker{display:none}
-details.acc summary .acc-s{font-size:12px;font-weight:500;color:var(--mut)}
-details.acc[open] summary{border-bottom:1px solid var(--line)}
-details.acc .list{border:0;border-radius:0;background:transparent}
-.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
-.btn{
-  min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line2);
-  font-size:14px;font-weight:600;cursor:pointer;transition:.15s
-}
-.btn-pri{background:linear-gradient(135deg,var(--acc),#0ea5e9);color:#06121c;border-color:transparent}
-.btn-sec{background:var(--card2);color:var(--txt)}
-.btn-sec:hover{border-color:var(--acc)}
-.ft-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
-.ft-hdr{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--mut);margin-bottom:10px}
-.ft-hdr b{color:var(--txt)}
-#ftCvs{width:100%;height:90px;display:block;border-radius:10px;background:rgba(8,10,16,.65)}
-.diag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:14px 16px}
-.d-item{padding:10px 12px;border-radius:11px;background:rgba(8,10,16,.55);border:1px solid var(--line);font-size:12px;color:var(--mut)}
-.d-item b{display:block;font-size:14px;color:var(--txt);margin-top:2px}
-.d-ok b{color:var(--ok)}.d-warn b{color:var(--warn)}.d-err b{color:var(--err)}
-.toast{
-  position:fixed;left:50%;bottom:20px;transform:translate(-50%,16px);opacity:0;pointer-events:none;
-  background:#111827;border:1px solid rgba(56,189,248,.5);color:#fff;padding:10px 16px;
-  border-radius:99px;font-size:13px;font-weight:600;transition:.18s;z-index:50;box-shadow:0 8px 28px rgba(0,0,0,.5)
-}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:680px){
-  .grid{grid-template-columns:1fr}
-  .row{flex-direction:column;align-items:flex-start}
-  .rng-wrap{width:100%;justify-content:space-between}
-  .rng-wrap input[type=range]{flex:1}
-}
-</style>
-</head>
-<body>
-<header class="hdr">
-<div class="hdr-in">
-<div class="brand">
-  <img src="/icon.png" alt="" onerror="this.style.display='none'">
-  <h1>ViceTuner <span class="ver" id="ver">v2.4.1</span></h1>
-</div>
-<div class="hero-stats">
-  <span class="chip fps" id="fps">-- FPS</span>
-  <span class="chip" id="tmp" style="display:none">--&deg;C</span>
-  <span class="chip"><span class="dot" id="dot"></span><span id="st">Waiting for GTA VI</span></span>
-</div>
-</div>
-</header>
-
-<div class="wrap">
-<nav class="tabs" role="tablist">
-  <button class="tab active" data-tab="0">Quick</button>
-  <button class="tab" data-tab="1">Tuning</button>
-  <button class="tab" data-tab="2">Visuals</button>
-  <button class="tab" data-tab="3">System</button>
-</nav>
-
-<div class="warn-bar err" id="warnBar"><b>Compatibility warning:</b> Occupied .text cave detected (likely VI-Patch or another GTAVI patch) &mdash; Frame Generation could not attach. Disable other GTAVI patches and restart the game.</div>
-<div class="warn-bar" id="formatBar">Frame Generation is paused because the display buffer format is unsupported.</div>
-<div class="warn-bar" id="compatBar"></div>
-<div class="sys-bar" id="sysBar"><span>Detecting console &amp; display...</span></div>
-
-<!-- TAB 0: QUICK -->
-<section class="pane active" id="pane0">
-  <div class="sec" id="secBase">
-    <div class="sec-h"><span class="sec-t">PS5 Fat / Slim Presets</span><span class="sec-note">1-click apply &amp; save</span></div>
-    <div class="grid" id="pBase"></div>
-  </div>
-  <div class="sec" id="secPro">
-    <div class="sec-h"><span class="sec-t">PS5 Pro Presets</span><span class="sec-note">1-click apply &amp; save</span></div>
-    <div class="grid" id="pPro"></div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Essential Live Controls</span><span class="sec-note">Changes apply immediately</span></div>
-    <div class="list" id="quickLive"></div>
-  </div>
-</section>
-
-<!-- TAB 1: TUNING -->
-<section class="pane" id="pane1">
-  <details class="acc" open>
-    <summary><span>Display &amp; Resolution</span><span class="acc-s">FPS, Render %, Output, Hz, DRS, LFC</span></summary>
-    <div class="list" id="tunDisp"></div>
-  </details>
-  <details class="acc" open>
-    <summary><span>Frame Generation &amp; Post-FX</span><span class="acc-s">Mode, ATW, Reflex, RCAS, Depth FX</span></summary>
-    <div class="list" id="tunFg"></div>
-  </details>
-  <details class="acc">
-    <summary><span>Graphics, Memory &amp; Extras</span><span class="acc-s">Shadows, Reflections, LOD, Heap, Shortcuts</span></summary>
-    <div class="list" id="tunGfx"></div>
-  </details>
-  <div class="actions">
-    <button class="btn btn-pri" id="btnSaveCfg">Save Settings</button>
-    <button class="btn btn-sec" id="btnResetCfg">Reset Defaults</button>
-  </div>
-</section>
-
-<!-- TAB 2: VISUALS -->
-<section class="pane" id="pane2">
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Timecycle Visual Profiles</span><span class="sec-note">Instant live &middot; zero flicker</span></div>
-    <div class="grid-vis" id="presets"></div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Color, Exposure &amp; PostFX</span><span class="sec-note">Instant live</span></div>
-    <div class="list" id="sliders"></div>
-    <div class="actions"><button class="btn btn-sec" id="btnResetSliders">Reset Sliders</button></div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Camera &amp; Anti-Downgrade</span><span class="sec-note">Instant live</span></div>
-    <div class="list" id="camRows"></div>
-    <div class="actions"><button class="btn btn-sec" id="btnResetCam">Reset Camera &amp; Anti-Downgrade</button></div>
-  </div>
-</section>
-
-<!-- TAB 3: SYSTEM -->
-<section class="pane" id="pane3">
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Live Frame-Time &amp; Telemetry</span><span class="sec-note">16.7 ms = 60 FPS &middot; 25 ms = 40 FPS</span></div>
-    <div class="ft-box">
-      <div class="ft-hdr" id="infoTxt">Telemetry loading...</div>
-      <canvas id="ftCvs" width="600" height="90"></canvas>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ViceTuner</title>
+    <link rel="icon" href="/icon.png" />
+    <style>
+      body {
+        margin: 0;
+        background: #0b0c15;
+      }
+      #viceux {
+        max-width: 1040px;
+        margin: auto;
+      }
+      #viceux {
+        --pink: #ff74bc;
+        --ice: #63e6ff;
+        --panel: #141622;
+        --line: #2a2c3d;
+        --dim: #adb1ca;
+        --pad: 22px;
+        color-scheme: dark;
+        background: #0b0c15;
+        color: #f7f6ff;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        letter-spacing: -0.015em;
+        border-radius: 18px;
+        container-type: inline-size;
+        font-variant-numeric: tabular-nums;
+      }
+      #viceux * {
+        box-sizing: border-box;
+      }
+      #viceux :is(button, select, input) {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        accent-color: var(--ice);
+        margin: 0;
+        max-width: 100%;
+      }
+      #viceux button,
+      #viceux select {
+        padding: 10px 13px;
+        background: #202333;
+        border: 1px solid #36394e;
+        border-radius: 10px;
+        font-weight: 550;
+        transition: background 0.16s;
+      }
+      #viceux button:hover,
+      #viceux select:hover {
+        background: #303449;
+      }
+      #viceux button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      #viceux header,
+      #viceux .flex,
+      #viceux .row,
+      #viceux nav,
+      #viceux .pack,
+      #viceux button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #viceux header,
+      #viceux .row,
+      #viceux .pack {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      #viceux header {
+        padding: 18px var(--pad) 12px;
+      }
+      #viceux .brand {
+        font-size: 25px;
+        font-style: italic;
+        font-weight: 850;
+        letter-spacing: -1.5px;
+        gap: 0;
+      }
+      #viceux .brand span {
+        color: var(--pink);
+      }
+      #viceux .tag {
+        font: 700 10px system-ui;
+        letter-spacing: 1px;
+        color: #d3bcff;
+        background: #322747;
+        border-radius: 6px;
+        padding: 5px 8px;
+      }
+      #viceux svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      #viceux nav {
+        padding: 0 var(--pad);
+        border-bottom: 1px solid var(--line);
+        justify-content: space-between;
+      }
+      #viceux nav button {
+        padding: 14px 6px;
+        background: none;
+        color: var(--dim);
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        justify-content: center;
+        flex: 1;
+      }
+      #viceux nav button[aria-current] {
+        color: var(--pink);
+        border-color: currentColor;
+      }
+      #viceux main {
+        padding: var(--pad);
+        display: grid;
+        gap: 17px;
+      }
+      #viceux .hero {
+        position: relative;
+        isolation: isolate;
+        border-radius: 17px;
+        overflow: hidden;
+        background: #161631;
+        border: 1px solid #393252;
+      }
+      #viceux .scene {
+        position: absolute;
+        right: 0;
+        top: 0;
+        height: 100%;
+        width: 72%;
+        z-index: -2;
+      }
+      #viceux .hero:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #161631 29%, #161631ed 35%, transparent 69%);
+        z-index: -1;
+      }
+      #viceux .numbers {
+        padding: 23px 26px;
+      }
+      #viceux .cap {
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      #viceux .numbers b {
+        display: block;
+        font-size: clamp(42px, 7cqw, 68px);
+        letter-spacing: -0.065em;
+        line-height: 1.1;
+      }
+      #viceux .numbers .flex {
+        gap: 24px;
+        margin: 11px 0 15px;
+      }
+      #viceux .ice,
+      #viceux [aria-pressed='true'] svg {
+        color: var(--ice);
+      }
+      #viceux .pink {
+        color: var(--pink);
+      }
+      #viceux .grid {
+        display: grid;
+        grid-template-columns: 1.13fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+      #viceux .box,
+      #viceux .stats {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
+        padding: 18px;
+        min-width: 0;
+      }
+      #viceux .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 14px 0;
+      }
+      #viceux .stats > div {
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      #viceux .stats > div + div {
+        border-left: 1px solid var(--line);
+      }
+      #viceux .stats svg {
+        color: var(--ice);
+      }
+      #viceux .stats strong {
+        font-size: 17px;
+      }
+      #viceux h2,
+      #viceux h3,
+      #viceux p {
+        margin: 0;
+        letter-spacing: -0.025em;
+      }
+      #viceux h2 {
+        font: 650 18px system-ui;
+      }
+      #viceux h3 {
+        font: 600 15px system-ui;
+      }
+      #viceux small,
+      #viceux p {
+        display: block;
+        color: var(--dim);
+        font: 400 12px/1.5 system-ui;
+        letter-spacing: 0;
+      }
+      #viceux .row {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      #viceux .row:last-child {
+        border: 0;
+        padding-bottom: 0;
+      }
+      #viceux .pick {
+        width: 100%;
+        padding: 12px;
+        margin-top: 9px;
+        background: #1a1c2b;
+        text-align: left;
+        gap: 12px;
+      }
+      #viceux .pick > span:nth-child(2) {
+        flex: 1;
+      }
+      #viceux .pick strong {
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      #viceux button[aria-pressed='true'] {
+        background: #16303f;
+        border-color: #46c8e2;
+        color: var(--ice);
+      }
+      #viceux .glyph {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        background: #2b2e43;
+        color: #c1bfdf;
+        border-radius: 10px;
+      }
+      #viceux .pick[aria-pressed='true'] .glyph {
+        background: #214757;
+      }
+      #viceux .seg {
+        display: flex;
+        background: #0b0d17;
+        padding: 3px;
+        border-radius: 10px;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+      #viceux .seg button {
+        background: transparent;
+        border: 0;
+        padding: 7px 12px;
+        border-radius: 7px;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      #viceux .seg button[aria-pressed='true'],
+      #viceux .primary {
+        background: var(--ice);
+        color: #081825;
+      }
+      #viceux .switch {
+        justify-content: flex-start;
+        border: 0;
+        border-radius: 25px;
+        width: 46px;
+        padding: 4px;
+        background: #40445d;
+      }
+      #viceux .switch:before {
+        content: '';
+        background: white;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+      }
+      #viceux .switch[aria-checked='true'] {
+        justify-content: flex-end;
+        background: var(--ice);
+      }
+      #viceux .switch[aria-checked='true']:before {
+        background: #122337;
+      }
+      #viceux .link {
+        padding: 6px 0;
+        background: transparent;
+        border: 0;
+        color: var(--ice);
+        font-size: 13px;
+      }
+      #viceux details {
+        margin-top: 15px;
+        border-top: 1px solid var(--line);
+        padding-top: 15px;
+      }
+      #viceux summary {
+        cursor: pointer;
+        color: #d3d6e9;
+        font-weight: 600;
+      }
+      #viceux input[type='range'] {
+        width: 100%;
+      }
+      #viceux .note {
+        padding: 13px 16px;
+        border-radius: 12px;
+        background: #282139;
+        color: #ebd8ff;
+        font-size: 13px;
+      }
+      #viceux .scenePreview {
+        position: relative;
+        height: 160px;
+        overflow: hidden;
+        border-radius: 12px;
+        margin-top: 14px;
+      }
+      #viceux .scenePreview svg {
+        width: 100%;
+        height: 100%;
+      }
+      #viceux .pending {
+        background: #22263b;
+        border: 1px solid #555675;
+        border-radius: 14px;
+        padding: 14px;
+      }
+      #viceux .short {
+        display: none;
+      }
+      @container (max-width:740px) {
+        #viceux .grid {
+          grid-template-columns: 1fr;
+        }
+        #viceux header,
+        #viceux main,
+        #viceux nav {
+          --pad: 13px;
+        }
+        #viceux nav {
+          gap: 1px;
+        }
+        #viceux nav button {
+          font-size: 12px;
+          flex-direction: column;
+          gap: 5px;
+          padding: 10px 1px;
+        }
+        #viceux .stats > div {
+          padding: 0 9px;
+          gap: 5px;
+          flex-direction: column;
+          text-align: center;
+        }
+        #viceux .stats strong {
+          font-size: 14px;
+        }
+        #viceux .stats small {
+          font-size: 11px;
+        }
+        #viceux .numbers {
+          padding: 17px;
+        }
+        #viceux .numbers .flex {
+          gap: 13px;
+        }
+        #viceux .hero:before {
+          background:
+            linear-gradient(90deg, #161631 5%, #161631b3 49%, #16163118),
+            linear-gradient(0deg, #101228 0%, transparent 51%);
+        }
+        #viceux .scene {
+          width: 92%;
+          right: -13%;
+        }
+        #viceux .box {
+          padding: 14px;
+        }
+        #viceux .pick {
+          gap: 8px;
+          padding: 11px 9px;
+        }
+        #viceux .long {
+          display: none;
+        }
+        #viceux .short {
+          display: inline;
+        }
+        #viceux .seg button {
+          padding: 9px;
+        }
+      }
+      @container (max-width:460px) {
+        #viceux header select {
+          width: 100%;
+        }
+        #viceux .pick strong {
+          font-size: 12px;
+        }
+        #viceux .glyph {
+          width: 27px;
+        }
+        #viceux .cap {
+          letter-spacing: 0.7px;
+          font-size: 10px;
+        }
+        #viceux .pick small {
+          font-size: 11px;
+        }
+        #viceux .pick {
+          flex-wrap: wrap;
+        }
+        #viceux .pick > span:nth-child(2) {
+          min-width: 100px;
+        }
+      }
+      #viceux main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #viceux nav {
+        position: sticky;
+        top: 0;
+        background: #0b0c15;
+        z-index: 3;
+      }
+      #viceux .pending {
+        position: sticky;
+        bottom: 8px;
+        z-index: 2;
+        box-shadow: 0 5px 22px #0009;
+      }
+      #viceux .pending details {
+        max-height: 34vh;
+        overflow: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      #viceux .pending summary {
+        padding: 6px;
+        color: var(--ice);
+      }
+      #viceux .note:empty,
+      #viceux [hidden] {
+        display: none;
+      }
+      #viceux .flex {
+        flex-wrap: wrap;
+      }
+      #viceux .scenePreview .scene {
+        position: static;
+      }
+      #viceux .row > div {
+        max-width: 100%;
+      }
+      #viceux .row .seg {
+        margin-left: auto;
+      }
+      #viceux select {
+        min-height: 42px;
+      }
+      #viceux .switch {
+        position: relative;
+      }
+      #viceux .switch:after {
+        content: '';
+        position: absolute;
+        inset: -8px 0;
+      }
+      #viceux .stats > div {
+        min-width: 0;
+      }
+      #viceux .seg button {
+        min-height: 38px;
+      }
+      #viceux canvas {
+        width: 100%;
+        height: 90px;
+      }
+      #viceux .grid > div {
+        min-width: 0;
+      }
+      #viceux .stack {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #toast {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        width: max-content;
+        max-width: 90%;
+        box-shadow: 0 6px 18px #0008;
+        pointer-events: none;
+      }
+      #viceux .d-err,
+      #viceux .d-warn {
+        color: #ffbc8b;
+      }
+      #viceux .d-ok {
+        color: var(--ice);
+      }
+      #viceux .d-item {
+        display: flex;
+        justify-content: space-between;
+        margin: 14px 0;
+      }
+      #viceux :focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+      }
+      @container (max-width:740px) {
+        #viceux nav {
+          position: fixed;
+          bottom: 0;
+          top: auto;
+          left: 0;
+          right: 0;
+          padding-bottom: env(safe-area-inset-bottom);
+          border-top: 1px solid var(--line);
+        }
+        #viceux main {
+          padding-bottom: calc(92px + env(safe-area-inset-bottom));
+        }
+        #viceux .pending {
+          bottom: calc(76px + env(safe-area-inset-bottom));
+        }
+        #toast {
+          bottom: calc(83px + env(safe-area-inset-bottom));
+        }
+        #viceux .row .seg {
+          margin-left: 0;
+        }
+        #viceux .numbers .flex {
+          flex-wrap: nowrap;
+        }
+      }
+      #viceux .stepper {
+        display: flex;
+        width: 100%;
+        gap: 14px;
+      }
+      #viceux .stepper input {
+        min-width: 0;
+      }
+      #viceux nav button {
+        white-space: nowrap;
+      }
+      @container (max-width:380px) {
+        #viceux nav button {
+          font-size: 11px;
+        }
+      }
+      #viceux .language {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        position: relative;
+        font-weight: 600;
+        padding: 0 10px;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+      }
+      #viceux .language:focus-within {
+        outline: 2px solid var(--ice);
+      }
+      #viceux .language:hover {
+        background: #202333;
+      }
+      #viceux #headerLanguage {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+      }
+      #viceux #connection {
+        flex: 1;
+      }
+      #viceux #headerTools {
+        flex-wrap: nowrap;
+      }
+      #viceux .pick span,
+      #viceux .stats > div,
+      #viceux .row > div,
+      #viceux .numbers {
+        overflow-wrap: anywhere;
+      }
+      @container (max-width:650px) {
+        #viceux #headerTools {
+          width: 100%;
+        }
+        #viceux #connection {
+          font-size: 13px;
+        }
+        #viceux .numbers .flex {
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viceux">
+      <header>
+        <div class="flex">
+          <div class="brand flex">
+            <svg width="39" height="30" viewBox="0 0 42 30">
+              <path fill="var(--pink)" d="M0 2h8l6 16L25 2h8L13 29z" />
+              <path fill="var(--ice)" d="M19 28 36 2h6L25 28z" /></svg
+            >Vice<span>Tuner</span>
+          </div>
+          <span id="ver" class="tag">…</span>
+        </div>
+        <div class="flex" id="headerTools">
+          <span id="connection" aria-live="polite">Connecting to PS5…</span>
+          <div class="language">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+              <path d="M2 12h20" />
+            </svg>
+            <span id="currentLanguage" aria-hidden="true">EN</span>
+            <div id="languageButton"></div>
+          </div>
+        </div>
+      </header>
+      <nav aria-label="Navigation"></nav>
+      <main>
+        <div class="note" id="warning" role="status"></div>
+        <div class="stack" id="screen"></div>
+        <div id="pending" class="pending" hidden></div>
+      </main>
+      <div class="note" role="status" id="toast"></div>
     </div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Runtime Diagnostics</span><span class="sec-note">Live hook &amp; memory status</span></div>
-    <div class="list">
-      <div class="diag-grid" id="diagGrid"><div class="d-item">Status<b>Tap Refresh</b></div></div>
-    </div>
-    <div class="actions"><button class="btn btn-sec" id="btnRefDiag">Refresh Diagnostics</button></div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">DualSense In-Game Shortcuts</span><span class="sec-note" id="scNote">Hold L1 + R1 (L2/R2 released)</span></div>
-    <div class="list" id="scList">
-      <div class="row"><div><div class="rl">L1 + R1 + D-Pad Up</div><div class="rs">Cycle FrameGen mode (Low-Latency / Smooth 2x / Smooth 3x)</div></div></div>
-      <div class="row"><div><div class="rl">L1 + R1 + D-Pad Down</div><div class="rs">Toggle 30 FPS Minigame Mode (when FPS cap &gt; 30)</div></div></div>
-      <div class="row"><div><div class="rl">L1 + R1 + D-Pad Left / Right</div><div class="rs">Cycle all 16 ReShade visual profiles live</div></div></div>
-      <div class="row"><div><div class="rl">L1 + R1 + R3</div><div class="rs">Cycle live Render Scale % (45% up to boot ceiling; needs res_pct &gt; 0)</div></div></div>
-    </div>
-  </div>
-  <div class="sec">
-    <div class="sec-h"><span class="sec-t">Support &amp; Config Sharing</span><span class="sec-note">No FTP needed &middot; LAN IP auto-redacted</span></div>
-    <div class="actions">
-      <button class="btn btn-pri" id="btnCopyRep">Copy Report (Discord)</button>
-      <button class="btn btn-sec" id="btnDlRep">Download Report (.txt)</button>
-      <button class="btn btn-sec" id="btnGhIssue">Open GitHub Issue</button>
-      <button class="btn btn-sec" id="btnCopyCfg">Copy Config</button>
-      <button class="btn btn-sec" id="btnImpCfg">Import Config</button>
-    </div>
-  </div>
-</section>
-</div>
-
-<div class="toast" id="toast"></div>
-<script>
-const BASE_PRESETS=[
-  {n:'40 &rarr; 80 FrameGen',d:'50% Res &middot; LOD 80% &middot; 120Hz VRR &middot; Smooth 2x &middot; LowShad/Refl/Vol',t:'Recommended',c:{fps:40,fg:1,fg_mode:1,refresh_hz:0,res_pct:50,output_res:0,motion_blur:0,low_shadows:1,low_reflections:1,low_volumetric:1,low_bvh:0,lod_scale:80,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'30 &rarr; 60 FrameGen',d:'50% Res &middot; LOD 80% &middot; Smooth 2x &middot; Best for 60Hz TVs',t:'60 Hz TV',c:{fps:30,fg:1,fg_mode:1,refresh_hz:0,res_pct:50,output_res:0,motion_blur:0,low_shadows:1,low_reflections:1,low_volumetric:1,low_bvh:0,lod_scale:80,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'Locked 40 FPS',d:'55% Res &middot; 120Hz Auto &middot; Native (No FG) &middot; NoMB',t:'120 Hz',c:{fps:40,fg:0,refresh_hz:0,res_pct:55,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'Unlocked 60 FPS',d:'50% Res (1080p&rarr;4K) &middot; 60Hz VRR &middot; Native',t:'VRR 60',c:{fps:60,fg:0,refresh_hz:60,res_pct:50,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}}
-];
-const PRO_PRESETS=[
-  {n:'40 &rarr; 80 FrameGen',d:'60% Res (PSSR) &middot; 120Hz VRR &middot; Smooth 2x',t:'Recommended',c:{fps:40,fg:1,fg_mode:1,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'30 &rarr; 60 FrameGen',d:'60% Res (PSSR) &middot; Smooth 2x &middot; Best for 60Hz TVs',t:'60 Hz TV',c:{fps:30,fg:1,fg_mode:1,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'Locked 40 FPS',d:'60% Res &middot; 120Hz Auto &middot; Native PSSR',t:'120 Hz',c:{fps:40,fg:0,refresh_hz:0,res_pct:60,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0}},
-  {n:'HighRes 80%',d:'3072&times;1728 PSSR &middot; Pro HighRes &middot; 40 FPS',t:'Quality',c:{fps:40,fg:0,refresh_hz:0,res_pct:80,output_res:0,motion_blur:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,pro_highres:1,base_highres:0,pro_rt_half:0,pro_taa2u:0}}
-];
-const VIS_PRESETS=[
-  {id:0,n:'Stock',d:'Original Rockstar lighting &amp; colors',c:'#8e8e93'},
-  {id:1,n:'Vice City Neon',d:'Vibrant neon glow &amp; magenta/cyan pop',c:'#f472b6'},
-  {id:2,n:'Crisp & Clear',d:'Clean lens (no grain/vignette) + far LOD',c:'#38bdf8'},
-  {id:3,n:'Filmic Cinema',d:'Hable filmic curve with deeper contrast',c:'#f59e0b'},
-  {id:4,n:'Clear Night',d:'2.5x stars &amp; neon reflections at night',c:'#818cf8'},
-  {id:5,n:'Miami Sunset',d:'Warm golden-hour amber &amp; tropical bloom',c:'#fb923c'},
-  {id:6,n:'OLED True Black',d:'Deep OLED blacks &amp; punchy highlights',c:'#0a84ff'},
-  {id:7,n:'Natural Daylight',d:'Neutral photorealistic balance',c:'#34d399'},
-  {id:8,n:'Gritty Liberty',d:'Cool desaturated GTA IV atmosphere',c:'#64748b'},
-  {id:9,n:'Neo-Noir B&W',d:'High-contrast monochrome cinema',c:'#e4e4e7'},
-  {id:10,n:'Cyberpunk 2084',d:'Cool cyan nights &amp; 2.8x neon reflections',c:'#06b6d4'},
-  {id:11,n:'80s VHS Retro',d:'Warm analog tape glow, grain &amp; lifted blacks',c:'#c084fc'},
-  {id:12,n:'Tropical HDR',d:'Bright Leonida beach colors &amp; far horizon',c:'#2dd4bf'},
-  {id:13,n:'Teal & Orange',d:'Hollywood blockbuster filmic color grading',c:'#ea580c'},
-  {id:14,n:'Vintage Sepia',d:'Warm sun-bleached analog film postcard',c:'#b45309'},
-  {id:15,n:'Emerald Cinema',d:'Cool emerald-green film tint &amp; deep shadows',c:'#22c55e'}
-];
-const QUICK_CFG=[
-  {k:'fg',l:'Frame Generation',s:'Enable before launch (64 MB pool); pause/resume live once active',t:'sw',live:1},
-  {k:'fg_mode',l:'FrameGen Mode',s:'MOTION 2x uses five depth taps and adaptive blending. Smooth 3x requires 120 Hz.',t:'seg',vals:[0,1,3,2],names:['Low-Lat','Smooth 2x','MOTION 2x','Smooth 3x'],live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'fg_enhanced_hud',l:'Enhanced HUD',s:'MOTION 2x only. Track HUD edges instead of holding the whole minimap area.',t:'sw',live:1,dis:()=>+state.config.fg && +state.config.fg_mode===3?'':'Select MOTION 2x with Frame Generation on'},
-  {k:'fg_sharpness',l:'GPU RCAS Sharpness',s:'Motion-Aware RCAS (uniform in Smooth 2x; 20-35% recommended)',t:'seg',vals:[0,20,35,50,70],names:['OFF','20%','35%','50%','70%'],live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'weather_fix',l:'Dynamic Weather (All 181)',s:'Unlocks all 181 random weather cycles live (no story lock, zero code cave)',t:'sw',live:1}
-];
-const TUN_DISP=[
-  {k:'fps',l:'FPS Cap',s:'30 for 30&rarr;60/90 FG, 40 for 120Hz, 60 for VRR',t:'seg',vals:[30,40,60],names:['30','40','60'],live:1},
-  {k:'res_pct',l:'Render Scale %',s:'50-60% ideal for FG; &gt;66% needs HighRes Heap (&le;90% safe; 100% OOM risk)',t:'sel',vals:[0,45,50,55,60,65,70,80,90,100],names:['Stock','45%','50%','55%','60%','65%','70%','80%','90%','100%']},
-  {k:'output_res',l:'Output Resolution',s:'4K recommended; match PS5 &amp; in-game HDR if using 1080p',t:'seg',vals:[0,1440,1080],names:['4K','1440p','1080p']},
-  {k:'refresh_hz',l:'HDMI Refresh Rate',s:'Auto enables 120Hz when TV supports it',t:'seg',vals:[0,60,120],names:['Auto','60 Hz','120 Hz']},
-  {k:'drs',l:'Dynamic Resolution (DRS)',s:'Scales render % down live (clamped &le; FPS cap; needs res_pct &gt; 0; active downscaling can offset mirrors)',t:'seg',vals:[0,30,40,60],names:['OFF','30','40','60'],live:1},
-  {k:'lfc',l:'VRR LFC',s:'Zero-cost flip-rate LFC for 120Hz VRR when FG is OFF',t:'sw',live:1,dis:()=>+state.config.fg&&!state.no_fg?'Not used while Frame Generation is on':(state.vrr_on===0?'PS5 HDMI VRR is OFF':'')}
-];
-const TUN_FG=[
-  {k:'fg',l:'Frame Generation',s:'Native PS5 Oberon GPU compute shader (enable before launch)',t:'sw',live:1},
-  {k:'fg_mode',l:'FG Mode',s:'MOTION 2x uses five depth taps and adaptive blending. Smooth 3x requires 120 Hz.',t:'seg',vals:[0,1,3,2],names:['Low-Lat','Smooth 2x','MOTION 2x','Smooth 3x'],live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'fg_enhanced_hud',l:'Enhanced HUD',s:'MOTION 2x only. Track HUD edges instead of holding the whole minimap area.',t:'sw',live:1,dis:()=>+state.config.fg && +state.config.fg_mode===3?'':'Select MOTION 2x with Frame Generation on'},
-  {k:'atw',l:'DualSense ATW',s:'Right-stick camera prediction in Low-Latency mode (-8 to 12.5 ms)',t:'sw',live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'reflex',l:'PS5 Reflex / Anti-Lag',s:'Caps CPU render queue to 1 frame via GPU EOP fence',t:'sw',live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'fg_sharpness',l:'PS5 GPU RCAS Sharpness',s:'Motion-Aware RCAS (uniform on real + FG frames in Smooth 2x; 0 ms when OFF)',t:'sel',vals:[0,20,35,50,70,85,100],names:['OFF','20%','35%','50%','70%','85%','100%'],live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'fg_depth_fx',l:'Depth-Based GPU Effect',s:'FG Sharpen (requires RCAS &gt; 0%; 50%+ can accentuate silhouette edges) or Depth DoF',t:'seg',vals:[0,1,2],names:['OFF','FG Sharpen','Depth DoF'],live:1,dis:()=>!+state.config.fg?'Enable Frame Generation first':''},
-  {k:'fg_dof_focus',l:'DoF Focus Distance',s:'Reversed-Z focal plane for Depth DoF',t:'sel',vals:[20,35,50,65,80],names:['Very Near','Near','Balanced','Medium','Far'],live:1,dis:()=>!(+state.config.fg&&+state.config.fg_depth_fx===2)?'Select Depth DoF above':''}
-];
-const TUN_GFX=[
-  {k:'motion_blur',l:'Motion Blur',s:'OFF recommended for FrameGen &amp; sharp pans',t:'sw'},
-  {k:'low_shadows',l:'Low Shadows Tier',s:'Tier 1 = 1280 map (best look); 2-3 = aggressive cuts',t:'seg',vals:[0,1,2,3],names:['Stock','T1','T2','T3']},
-  {k:'low_reflections',l:'Low Reflections',s:'128px reflection map for extra GPU headroom',t:'sw'},
-  {k:'low_volumetric',l:'Low Volumetrics',s:'Lighter clouds &amp; fog raymarching',t:'sw'},
-  {k:'low_bvh',l:'Low RT BVH',s:'Lighter RT acceleration structure',t:'sw'},
-  {k:'lod_scale',l:'Boot LOD Scale',s:'Draw distance % (Stock = default)',t:'sel',vals:[0,60,70,80,90,100],names:['Stock','60%','70%','80%','90%','100%']},
-  {k:'pro_highres',l:'PS5 Pro HighRes Heap',s:'Required for res_pct &gt; 66% on PS5 Pro',t:'sw',m:'pro'},
-  {k:'base_highres',l:'Base PS5 HighRes Heap',s:'Experimental heap expansion for res_pct &gt; 67% (incompatible with FG)',t:'sw',m:'base',dis:()=>+state.config.fg?'Incompatible with Frame Generation':''},
-  {k:'pro_rt_half',l:'PS5 Pro Half-Res RT',s:'Base PS5 RT tier on Pro for higher FPS',t:'sw',m:'pro'},
-  {k:'pro_taa2u',l:'PS5 Pro Upscaler',s:'Use TAA2U instead of PSSR on PS5 Pro',t:'seg',vals:[0,1],names:['PSSR','TAA2U'],m:'pro'},
-  {k:'shortcuts',l:'DualSense Shortcuts',s:'L1+R1 + D-Pad / R3 live shortcuts (disable for phone cheat codes; see System tab)',t:'sw',live:1}
-];
-const SLIDER_DEF=[
-  {k:'saturation',l:'Saturation',s:'Color vibrancy (0.00 = B&amp;W)',min:0,max:1.8,step:0.05},
-  {k:'exposure',l:'Exposure',s:'Brightness offset',min:-1.5,max:1.5,step:0.05},
-  {k:'color_temp',l:'Color Temperature',s:'Negative = cool blue, positive = warm sunset',min:-1.0,max:1.0,step:0.05},
-  {k:'bloom',l:'Bloom',s:'Glow intensity',min:0,max:2.5,step:0.1}
-];
-const TOG_DEF=[
-  {k:'no_vignette',l:'Disable Vignette',s:'Removes dark screen corners'},
-  {k:'no_grain',l:'Disable Film Grain',s:'Cleaner image without noise'},
-  {k:'no_ca',l:'Disable Chromatic Aberration',s:'Removes RGB edge fringing'},
-  {k:'no_lens_dist',l:'Disable Lens Distortion',s:'Removes subtle fish-eye edge warp'}
-];
-const ASP_DEF=[{v:0,n:'16:9'},{v:1,n:'21:9'},{v:2,n:'32:9'}];
-
-let state={preset:0,sliders:{},config:{},camera:{fov_scale:1,aspect_mode:0},lod_lock:0,sky_fix:0,quality_lock:0,is_pro:0,tab:0,no_fg:0,vrr_on:-1};
-const ftHist=[];
-
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
-function setTab(i){state.tab=(i+4)%4;document.querySelectorAll('.tab').forEach((b,idx)=>b.classList.toggle('active',idx===state.tab));document.querySelectorAll('.pane').forEach((p,idx)=>p.classList.toggle('active',idx===state.tab));if(state.tab===3)loadDiag();}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab));
-
-async function saveCfg(msg){await fetch('/api/config',{method:'POST',body:Object.entries(state.config).map(([k,v])=>k+'='+v).join('&')});if(msg)toast(msg);}
-function renderPresetTiles(elId,list){
-  const el=document.getElementById(elId);el.innerHTML='';
-  list.forEach(p=>{
-    const b=document.createElement('button');b.className='tile';
-    const match=Object.entries(p.c).every(([k,v])=>(state.config[k]!=null?+state.config[k]:-99)===v);
-    if(match)b.classList.add('sel');
-    b.innerHTML='<div class="tile-top"><div class="tile-n">'+p.n+'</div><span class="tile-tag">'+(match?'Active':p.t)+'</span></div><div class="tile-d">'+p.d+'</div>';
-    b.onclick=async()=>{Object.assign(state.config,p.c);renderAllCfg();await saveCfg('Applied: '+b.querySelector('.tile-n').textContent);};
-    el.appendChild(b);
-  });
-}
-function renderCfgRows(elId,list){
-  const el=document.getElementById(elId);el.innerHTML='';
-  list.forEach(d=>{
-    if(d.m==='pro'&&!state.is_pro)return;
-    if(d.m==='base'&&state.is_pro)return;
-    const defVal=d.vals?d.vals[0]:0;
-    const cur=state.config[d.k]!=null?+state.config[d.k]:defVal;
-    const dis=d.dis?d.dis():'';
-    const r=document.createElement('div');r.className='row'+(dis?' dis':'');
-    r.innerHTML='<div><div class="rl">'+d.l+'</div><div class="rs">'+(dis||d.s)+'</div></div>';
-    if(d.t==='sw'){
-      const sw=document.createElement('button');sw.className='sw'+(cur?' on':'');sw.disabled=!!dis;
-      sw.onclick=async()=>{state.config[d.k]=cur?0:1;renderAllCfg();if(d.live)await saveCfg(d.l+': '+(cur?'OFF':'ON'));};
-      r.appendChild(sw);
-    }else if(d.t==='sel'){
-      const s=document.createElement('select');s.className='sel-box';s.disabled=!!dis;
-      d.vals.forEach((v,idx)=>{const o=document.createElement('option');o.value=v;o.textContent=d.names[idx];if(cur===v)o.selected=true;s.appendChild(o);});
-      s.onchange=async()=>{state.config[d.k]=+s.value;renderAllCfg();if(d.live)await saveCfg(d.l+': '+s.options[s.selectedIndex].text);};
-      r.appendChild(s);
-    }else{
-      const sg=document.createElement('div');sg.className='seg';
-      d.vals.forEach((v,idx)=>{
-        const pb=document.createElement('button');pb.className='seg-b'+(cur===v?' on':'');pb.textContent=d.names[idx];pb.disabled=!!dis;
-        pb.onclick=async()=>{state.config[d.k]=v;renderAllCfg();if(d.live)await saveCfg(d.l+': '+d.names[idx]);};
-        sg.appendChild(pb);
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const screenEl = $('screen'),
+        root = $('viceux');
+      const messages = {
+        Language: { pt: 'Idioma', es: 'Idioma', pl: 'Język' },
+        Automatic: { pt: 'Automático', es: 'Automático', pl: 'Automatycznie' },
+        'Using browser language': {
+          pt: 'Idioma do navegador',
+          es: 'Idioma del navegador',
+          pl: 'Język przeglądarki',
+        },
+        Navigation: { pt: 'Navegação', es: 'Navegación', pl: 'Nawigacja' },
+        'Connecting to PS5…': { pt: 'Conectando ao PS5…', es: 'Conectando a la PS5…', pl: 'Łączenie z PS5…' },
+        Home: { pt: 'Início', es: 'Inicio', pl: 'Start' },
+        Performance: { pt: 'Desempenho', es: 'Rendimiento', pl: 'Wydajność' },
+        Tuning: { pt: 'Ajustes', es: 'Ajustes', pl: 'Opcje' },
+        Visuals: { pt: 'Visuais', es: 'Imagen', pl: 'Obraz' },
+        System: { pt: 'Sistema', es: 'Sistema', pl: 'System' },
+        'FPS cap': { pt: 'Limite de FPS', es: 'Límite de FPS', pl: 'Limit FPS' },
+        'Render scale': { pt: 'Escala de renderização', es: 'Escala de renderizado', pl: 'Skala renderowania' },
+        'Output resolution': {
+          pt: 'Resolução de saída',
+          es: 'Resolución de salida',
+          pl: 'Rozdzielczość wyjściowa',
+        },
+        'HDMI refresh rate': { pt: 'Frequência HDMI', es: 'Frecuencia HDMI', pl: 'Odświeżanie HDMI' },
+        'Dynamic resolution': {
+          pt: 'Resolução dinâmica',
+          es: 'Resolución dinámica',
+          pl: 'Dynamiczna rozdzielczość',
+        },
+        'VRR compensation (LFC)': {
+          pt: 'Compensação VRR (LFC)',
+          es: 'Compensación VRR (LFC)',
+          pl: 'Kompensacja VRR (LFC)',
+        },
+        'Frame Generation': { pt: 'Frame Generation', es: 'Generación de fotogramas', pl: 'Generowanie klatek' },
+        Mode: { pt: 'Modo', es: 'Modo', pl: 'Tryb' },
+        'Enhanced HUD': { pt: 'HUD aprimorado', es: 'HUD mejorado', pl: 'Ulepszony HUD' },
+        'RCAS sharpness': { pt: 'Nitidez RCAS', es: 'Nitidez RCAS', pl: 'Ostrość RCAS' },
+        'Depth effect': { pt: 'Efeito de profundidade', es: 'Efecto de profundidad', pl: 'Efekt głębi' },
+        'Focus distance': { pt: 'Distância focal', es: 'Distancia de enfoque', pl: 'Odległość ostrzenia' },
+        'Dynamic weather': { pt: 'Clima dinâmico', es: 'Clima dinámico', pl: 'Dynamiczna pogoda' },
+        'Motion blur': { pt: 'Desfoque de movimento', es: 'Desenfoque de movimiento', pl: 'Rozmycie ruchu' },
+        'Shadow reduction': { pt: 'Redução de sombras', es: 'Reducción de sombras', pl: 'Redukcja cieni' },
+        'Simplified reflections': {
+          pt: 'Reflexos simplificados',
+          es: 'Reflejos simplificados',
+          pl: 'Uproszczone odbicia',
+        },
+        'Simplified clouds and fog': {
+          pt: 'Nuvens e neblina simplificadas',
+          es: 'Nubes y niebla simplificadas',
+          pl: 'Uproszczone chmury i mgła',
+        },
+        'Reduced RT BVH': { pt: 'RT BVH reduzido', es: 'RT BVH reducido', pl: 'Uproszczone RT BVH' },
+        'Draw distance': { pt: 'Distância de desenho', es: 'Distancia de dibujado', pl: 'Zasięg rysowania' },
+        'Experimental HighRes': {
+          pt: 'HighRes experimental',
+          es: 'HighRes experimental',
+          pl: 'Eksperymentalny HighRes',
+        },
+        'Reduced ray tracing': {
+          pt: 'Ray tracing reduzido',
+          es: 'Trazado de rayos reducido',
+          pl: 'Uproszczony ray tracing',
+        },
+        Upscaler: { pt: 'Reconstrução', es: 'Reescalado', pl: 'Skalowanie' },
+        'DualSense shortcuts': { pt: 'Atalhos DualSense', es: 'Atajos de DualSense', pl: 'Skróty DualSense' },
+        'Remove vignette': { pt: 'Remover vinheta', es: 'Quitar viñeta', pl: 'Usuń winietę' },
+        'Remove film grain': { pt: 'Remover granulação', es: 'Quitar grano', pl: 'Usuń ziarno' },
+        'Remove chromatic aberration': {
+          pt: 'Remover aberração cromática',
+          es: 'Quitar aberración cromática',
+          pl: 'Usuń aberrację chromatyczną',
+        },
+        'Remove lens distortion': {
+          pt: 'Remover distorção de lente',
+          es: 'Quitar distorsión de lente',
+          pl: 'Usuń zniekształcenia obiektywu',
+        },
+        'Fix dark edges': {
+          pt: 'Corrigir bordas escuras',
+          es: 'Corregir bordes oscuros',
+          pl: 'Skoryguj ciemne krawędzie',
+        },
+        'Lock LOD at 1.0': { pt: 'Fixar LOD em 1,0', es: 'Fijar LOD en 1,0', pl: 'Zablokuj LOD na 1,0' },
+        'Keep quality during action': {
+          pt: 'Preservar qualidade em ação',
+          es: 'Mantener calidad en acción',
+          pl: 'Zachowaj jakość w scenach akcji',
+        },
+        'Aspect ratio': { pt: 'Proporção', es: 'Relación de aspecto', pl: 'Proporcje obrazu' },
+        'Visual profile': { pt: 'Perfil visual', es: 'Perfil visual', pl: 'Profil obrazu' },
+        Stock: { pt: 'Original', es: 'Original', pl: 'Domyślne' },
+        On: { pt: 'Ligado', es: 'Activado', pl: 'Wł.' },
+        Off: { pt: 'Desligado', es: 'Desactivado', pl: 'Wył.' },
+        'Next launch': { pt: 'Próxima inicialização', es: 'Próximo inicio', pl: 'Przy następnym uruchomieniu' },
+        Live: { pt: 'Ao vivo', es: 'En vivo', pl: 'Na żywo' },
+        'Advanced options': { pt: 'Opções avançadas', es: 'Opciones avanzadas', pl: 'Opcje zaawansowane' },
+        Look: { pt: 'Visual', es: 'Estilo', pl: 'Wygląd' },
+        'Enable before launch · 64 MB': {
+          pt: 'Ative antes de abrir o jogo · 64 MB',
+          es: 'Activa antes de jugar · 64 MB',
+          pl: 'Włącz przed uruchomieniem gry · 64 MB',
+        },
+        Balanced: { pt: 'Equilibrado', es: 'Equilibrado', pl: 'Zrównoważony' },
+        Quality: { pt: 'Qualidade', es: 'Calidad', pl: 'Jakość' },
+        'Low latency': { pt: 'Baixa latência', es: 'Baja latencia', pl: 'Niskie opóźnienie' },
+        Native: { pt: 'Nativo', es: 'Nativo', pl: 'Natywny' },
+        Smoothness: { pt: 'Fluidez', es: 'Fluidez', pl: 'Płynność' },
+        'Native 120 Hz': { pt: 'Nativo 120 Hz', es: 'Nativo 120 Hz', pl: 'Natywny 120 Hz' },
+        Unlocked: { pt: 'Desbloqueado', es: 'Desbloqueado', pl: 'Bez blokady' },
+        'My profile': { pt: 'Meu perfil', es: 'Mi perfil', pl: 'Mój profil' },
+        Custom: { pt: 'Personalizado', es: 'Personalizado', pl: 'Własny' },
+        Recommended: { pt: 'Recomendado', es: 'Recomendado', pl: 'Zalecany' },
+        'More profiles': { pt: 'Outros perfis', es: 'Otros perfiles', pl: 'Inne profile' },
+        'Game FPS': { pt: 'FPS do jogo', es: 'FPS del juego', pl: 'FPS gry' },
+        'Estimated FPS': { pt: 'FPS estimados', es: 'FPS estimados', pl: 'Szacowane FPS' },
+        'Frame time': { pt: 'Tempo de quadro', es: 'Tiempo de fotograma', pl: 'Czas klatki' },
+        Temperature: { pt: 'Temperatura', es: 'Temperatura', pl: 'Temperatura' },
+        Display: { pt: 'Tela', es: 'Pantalla', pl: 'Ekran' },
+        'Game profiles': { pt: 'Perfis de jogo', es: 'Perfiles de juego', pl: 'Profile gry' },
+        'Update profile': { pt: 'Atualizar perfil', es: 'Actualizar perfil', pl: 'Aktualizuj profil' },
+        '+ Save profile': { pt: '+ Salvar perfil', es: '+ Guardar perfil', pl: '+ Zapisz profil' },
+        'Quick controls': { pt: 'Controles rápidos', es: 'Controles rápidos', pl: 'Szybkie ustawienia' },
+        'Configure Frame Gen': {
+          pt: 'Configurar Frame Gen',
+          es: 'Configurar Frame Gen',
+          pl: 'Skonfiguruj Frame Gen',
+        },
+        'Display and resolution': {
+          pt: 'Tela e resolução',
+          es: 'Pantalla y resolución',
+          pl: 'Ekran i rozdzielczość',
+        },
+        'Live · set render scale first': {
+          pt: 'Ao vivo · requer escala definida',
+          es: 'En vivo · define la escala primero',
+          pl: 'Na żywo · najpierw ustaw skalę',
+        },
+        '120 Hz with VRR and FG off': {
+          pt: '120 Hz com VRR e sem FG',
+          es: '120 Hz con VRR y sin FG',
+          pl: '120 Hz z VRR i bez FG',
+        },
+        'Graphics quality': { pt: 'Qualidade gráfica', es: 'Calidad gráfica', pl: 'Jakość grafiki' },
+        'Above 66% at 4K · restart': {
+          pt: 'Acima de 66% em 4K · reinício',
+          es: 'Más del 66 % en 4K · reinicio',
+          pl: 'Powyżej 66% w 4K · restart',
+        },
+        'Above 67% · incompatible with FG · restart': {
+          pt: 'Acima de 67% · incompatível com FG · reinício',
+          es: 'Más del 67 % · incompatible con FG · reinicio',
+          pl: 'Powyżej 67% · nie działa z FG · restart',
+        },
+        'Restore defaults': {
+          pt: 'Restaurar padrões',
+          es: 'Restaurar valores predeterminados',
+          pl: 'Przywróć ustawienia domyślne',
+        },
+        'Prioritizes input response': {
+          pt: 'Prioriza a resposta dos controles',
+          es: 'Prioriza la respuesta del mando',
+          pl: 'Priorytet reakcji na sterowanie',
+        },
+        'Smooths motion': { pt: 'Suaviza movimentos', es: 'Suaviza el movimiento', pl: 'Wygładza ruch' },
+        'Requires 120 Hz': { pt: 'Requer 120 Hz', es: 'Requiere 120 Hz', pl: 'Wymaga 120 Hz' },
+        'Refines HUD edges': {
+          pt: 'Ajusta bordas do HUD',
+          es: 'Ajusta los bordes del HUD',
+          pl: 'Poprawia krawędzie HUD',
+        },
+        'Generation engine': {
+          pt: 'Motor de geração',
+          es: 'Motor de generación',
+          pl: 'Silnik generowania klatek',
+        },
+        'Built in · 2× and 3×': {
+          pt: 'Integrado · 2× e 3×',
+          es: 'Integrado · 2× y 3×',
+          pl: 'Wbudowany · 2× i 3×',
+        },
+        Selected: { pt: 'Selecionado', es: 'Seleccionado', pl: 'Wybrano' },
+        'Unavailable in this build. Game integration and console testing are pending.': {
+          pt: 'Indisponível neste payload. A integração com o jogo e os testes no console estão pendentes.',
+          es: 'No disponible en esta versión. Faltan la integración con el juego y las pruebas en consola.',
+          pl: 'Niedostępne w tej wersji. Trwa oczekiwanie na integrację z grą i testy na konsoli.',
+        },
+        'Experimental target': { pt: 'Meta experimental', es: 'Objetivo experimental', pl: 'Cel eksperymentalny' },
+        Video: { pt: 'Vídeo', es: 'Vídeo', pl: 'Wideo' },
+        'Enable Lossless': { pt: 'Ativar Lossless', es: 'Activar Lossless', pl: 'Włącz Lossless' },
+        'Output target': { pt: 'Meta de saída', es: 'Objetivo de salida', pl: 'Docelowe FPS' },
+        'Generation mode': { pt: 'Modo de geração', es: 'Modo de generación', pl: 'Tryb generowania klatek' },
+        'FG Sharpen requires sharpness above zero': {
+          pt: 'FG Sharpen requer nitidez acima de zero',
+          es: 'FG Sharpen requiere nitidez superior a cero',
+          pl: 'FG Sharpen wymaga ostrości powyżej zera',
+        },
+        'Enable frame generation to select a mode.': {
+          pt: 'Ative Frame Generation para escolher o modo.',
+          es: 'Activa la generación de fotogramas para elegir un modo.',
+          pl: 'Włącz generowanie klatek, aby wybrać tryb.',
+        },
+        Increase: { pt: 'Aumentar', es: 'Aumentar', pl: 'Zwiększ' },
+        Decrease: { pt: 'Diminuir', es: 'Disminuir', pl: 'Zmniejsz' },
+        'Color and lighting': { pt: 'Cor e iluminação', es: 'Color e iluminación', pl: 'Kolor i oświetlenie' },
+        'Approximate color and exposure preview': {
+          pt: 'Ilustração aproximada de cor e exposição',
+          es: 'Vista aproximada de color y exposición',
+          pl: 'Przybliżony podgląd koloru i ekspozycji',
+        },
+        'Restore original look': {
+          pt: 'Restaurar visual original',
+          es: 'Restaurar aspecto original',
+          pl: 'Przywróć oryginalny wygląd',
+        },
+        Camera: { pt: 'Câmera', es: 'Cámara', pl: 'Kamera' },
+        'Field of view': { pt: 'Campo de visão', es: 'Campo de visión', pl: 'Pole widzenia' },
+        'May cause stuttering while driving': {
+          pt: 'Pode causar solavancos ao dirigir',
+          es: 'Puede causar tirones al conducir',
+          pl: 'Może powodować szarpanie podczas jazdy',
+        },
+        'Reset camera and quality': {
+          pt: 'Restaurar câmera e qualidade',
+          es: 'Restablecer cámara y calidad',
+          pl: 'Zresetuj kamerę i jakość',
+        },
+        'Live picture settings': { pt: 'Imagem ao vivo', es: 'Imagen en vivo', pl: 'Obraz na żywo' },
+        Saturation: { pt: 'Saturação', es: 'Saturación', pl: 'Nasycenie' },
+        Exposure: { pt: 'Exposição', es: 'Exposición', pl: 'Ekspozycja' },
+        'Color temperature': { pt: 'Temperatura de cor', es: 'Temperatura de color', pl: 'Temperatura barwowa' },
+        Bloom: { pt: 'Brilho difuso', es: 'Resplandor', pl: 'Poświata' },
+        Telemetry: { pt: 'Telemetria', es: 'Telemetría', pl: 'Telemetria' },
+        'Frame time history': {
+          pt: 'Histórico de tempo de quadro',
+          es: 'Historial de tiempo de fotograma',
+          pl: 'Historia czasu klatki',
+        },
+        'Frame time · guides at 16.7 / 25 / 33.3 ms': {
+          pt: 'Tempo de quadro · guias em 16,7 / 25 / 33,3 ms',
+          es: 'Tiempo de fotograma · guías en 16,7 / 25 / 33,3 ms',
+          pl: 'Czas klatki · linie przy 16,7 / 25 / 33,3 ms',
+        },
+        Diagnostics: { pt: 'Diagnóstico', es: 'Diagnóstico', pl: 'Diagnostyka' },
+        'Checking…': { pt: 'Consultando…', es: 'Consultando…', pl: 'Sprawdzanie…' },
+        'Refresh diagnostics': {
+          pt: 'Atualizar diagnóstico',
+          es: 'Actualizar diagnóstico',
+          pl: 'Odśwież diagnostykę',
+        },
+        'Hold L1 + R1 with L2 and R2 released.': {
+          pt: 'Segure L1 + R1 com L2 e R2 soltos.',
+          es: 'Mantén L1 + R1 sin pulsar L2 ni R2.',
+          pl: 'Przytrzymaj L1 + R1 bez wciskania L2 i R2.',
+        },
+        'Cycle FG modes': { pt: 'Alternar modo de FG', es: 'Cambiar modo de FG', pl: 'Zmień tryb FG' },
+        '30 FPS minigame mode': { pt: 'Minijogo a 30 FPS', es: 'Minijuego a 30 FPS', pl: 'Minigra w 30 FPS' },
+        'Cycle visual profiles': { pt: 'Alternar visual', es: 'Cambiar perfil visual', pl: 'Zmień profil obrazu' },
+        'Cycle render scales': { pt: 'Alternar escala', es: 'Cambiar escala', pl: 'Zmień skalę' },
+        'Settings and support': {
+          pt: 'Configuração e suporte',
+          es: 'Configuración y soporte',
+          pl: 'Ustawienia i pomoc',
+        },
+        'Copy settings': { pt: 'Copiar configuração', es: 'Copiar configuración', pl: 'Kopiuj ustawienia' },
+        Import: { pt: 'Importar', es: 'Importar', pl: 'Importuj' },
+        'Copy report': { pt: 'Copiar relatório', es: 'Copiar informe', pl: 'Kopiuj raport' },
+        'Download report': { pt: 'Baixar relatório', es: 'Descargar informe', pl: 'Pobierz raport' },
+        'Report an issue on GitHub': {
+          pt: 'Abrir issue no GitHub',
+          es: 'Informar de un problema en GitHub',
+          pl: 'Zgłoś problem na GitHubie',
+        },
+        Installed: { pt: 'Instalado', es: 'Instalado', pl: 'Zainstalowano' },
+        'Area busy': { pt: 'Área ocupada', es: 'Área ocupada', pl: 'Obszar zajęty' },
+        Error: { pt: 'Erro', es: 'Error', pl: 'Błąd' },
+        'Launch GTA VI to check the modules.': {
+          pt: 'Abra GTA VI para verificar os módulos.',
+          es: 'Abre GTA VI para comprobar los módulos.',
+          pl: 'Uruchom GTA VI, aby sprawdzić moduły.',
+        },
+        Check: { pt: 'Verificação', es: 'Verificación', pl: 'Weryfikacja' },
+        Mismatch: { pt: 'Divergência', es: 'Discrepancia', pl: 'Niezgodność' },
+        Lighting: { pt: 'Iluminação', es: 'Iluminación', pl: 'Oświetlenie' },
+        Compatibility: { pt: 'Compatibilidade', es: 'Compatibilidad', pl: 'Zgodność' },
+        'Diagnostics unavailable.': {
+          pt: 'Diagnóstico indisponível.',
+          es: 'Diagnóstico no disponible.',
+          pl: 'Diagnostyka niedostępna.',
+        },
+        'Copy failed. Use the download option.': {
+          pt: 'Falha ao copiar. Use a opção de download.',
+          es: 'Error al copiar. Usa la opción de descarga.',
+          pl: 'Kopiowanie nie powiodło się. Użyj opcji pobierania.',
+        },
+        'Report copied': { pt: 'Relatório copiado', es: 'Informe copiado', pl: 'Skopiowano raport' },
+        'Downloading vicetuner-report.txt': {
+          pt: 'Download de vicetuner-report.txt iniciado',
+          es: 'Descargando vicetuner-report.txt',
+          pl: 'Pobieranie vicetuner-report.txt',
+        },
+        'Settings copied': {
+          pt: 'Configuração copiada',
+          es: 'Configuración copiada',
+          pl: 'Skopiowano ustawienia',
+        },
+        'Paste config.txt lines (key=value)': {
+          pt: 'Cole as linhas do config.txt (chave=valor)',
+          es: 'Pega las líneas de config.txt (clave=valor)',
+          pl: 'Wklej wiersze z config.txt (klucz=wartość)',
+        },
+        'No valid settings': {
+          pt: 'Nenhuma opção válida',
+          es: 'No hay ajustes válidos',
+          pl: 'Brak prawidłowych ustawień',
+        },
+        'Settings saved to My profile in this browser.': {
+          pt: 'Configuração salva em Meu perfil neste navegador.',
+          es: 'Configuración guardada en Mi perfil en este navegador.',
+          pl: 'Zapisano ustawienia w sekcji Mój profil w tej przeglądarce.',
+        },
+        'Local storage unavailable.': {
+          pt: 'Armazenamento local indisponível.',
+          es: 'Almacenamiento local no disponible.',
+          pl: 'Pamięć lokalna jest niedostępna.',
+        },
+        'Settings already selected.': {
+          pt: 'Configuração já selecionada.',
+          es: 'Configuración ya seleccionada.',
+          pl: 'Te ustawienia są już wybrane.',
+        },
+        'Enable HighRes in advanced graphics settings before using this scale.': {
+          pt: 'Ative HighRes nas opções avançadas de qualidade gráfica antes de usar essa escala.',
+          es: 'Activa HighRes en las opciones gráficas avanzadas antes de usar esta escala.',
+          pl: 'Przed użyciem tej skali włącz HighRes w zaawansowanych ustawieniach grafiki.',
+        },
+        'On base PS5, turn off HighRes or Frame Gen.': {
+          pt: 'No PS5 base, desative HighRes ou Frame Gen.',
+          es: 'En la PS5 base, desactiva HighRes o Frame Gen.',
+          pl: 'Na podstawowym PS5 wyłącz HighRes lub Frame Gen.',
+        },
+        'PS5 disconnected. Reconnecting…': {
+          pt: 'Sem conexão com o PS5. Tentando reconectar…',
+          es: 'Sin conexión con la PS5. Reconectando…',
+          pl: 'Utracono połączenie z PS5. Ponowne łączenie…',
+        },
+        'FG conflict. Disable other game patches and restart.': {
+          pt: 'Conflito de FG. Desative outros patches do jogo e reinicie.',
+          es: 'Conflicto de FG. Desactiva otros parches del juego y reinicia.',
+          pl: 'Konflikt FG. Wyłącz inne poprawki i uruchom grę ponownie.',
+        },
+        'FG paused due to unsupported video format.': {
+          pt: 'FG pausado por formato de vídeo incompatível.',
+          es: 'FG en pausa por formato de vídeo incompatible.',
+          pl: 'FG wstrzymane z powodu nieobsługiwanego formatu wideo.',
+        },
+        'Settings saved. Restart the game to finish.': {
+          pt: 'Configuração salva. Reinicie o jogo para concluir.',
+          es: 'Configuración guardada. Reinicia el juego para terminar.',
+          pl: 'Ustawienia zapisane. Uruchom grę ponownie.',
+        },
+        'FG target exceeds the refresh rate. Lower the FPS cap or switch modes.': {
+          pt: 'Meta de FG acima da frequência da tela. Reduza o limite ou troque de modo.',
+          es: 'El objetivo de FG supera la frecuencia de la pantalla. Reduce el límite o cambia de modo.',
+          pl: 'Docelowe FPS przekraczają częstotliwość odświeżania. Obniż limit lub zmień tryb.',
+        },
+        'Risk of running out of memory above 90%.': {
+          pt: 'Risco de falta de memória acima de 90%.',
+          es: 'Riesgo de quedarse sin memoria por encima del 90 %.',
+          pl: 'Powyżej 90% może zabraknąć pamięci.',
+        },
+        Disconnected: { pt: 'Desconectado', es: 'Desconectado', pl: 'Rozłączono' },
+        'GTA VI connected': { pt: 'GTA VI conectado', es: 'GTA VI conectado', pl: 'Połączono z GTA VI' },
+        'Waiting for GTA VI': { pt: 'Aguardando GTA VI', es: 'Esperando a GTA VI', pl: 'Oczekiwanie na GTA VI' },
+        'Waiting for game': { pt: 'Aguardando jogo', es: 'Esperando al juego', pl: 'Oczekiwanie na grę' },
+        'Measuring FG': { pt: 'Medindo FG', es: 'Midiendo FG', pl: 'Pomiar FG' },
+        'FG inactive': { pt: 'FG inativo', es: 'FG inactivo', pl: 'FG nieaktywne' },
+        'VRR off': { pt: 'VRR desligado', es: 'VRR desactivado', pl: 'VRR wyłączone' },
+        Scale: { pt: 'Escala', es: 'Escala', pl: 'Skala' },
+        'No telemetry': { pt: 'Sem telemetria', es: 'Sin telemetría', pl: 'Brak telemetrii' },
+        'Pending changes': { pt: 'Alterações pendentes', es: 'Cambios pendientes', pl: 'Oczekujące zmiany' },
+        'Restart required': { pt: 'Reinício do jogo', es: 'Requiere reiniciar', pl: 'Wymagany restart gry' },
+        Discard: { pt: 'Descartar', es: 'Descartar', pl: 'Odrzuć' },
+        Apply: { pt: 'Aplicar', es: 'Aplicar', pl: 'Zastosuj' },
+        'Change rejected': { pt: 'Alteração recusada', es: 'Cambio rechazado', pl: 'Odrzucono zmianę' },
+        'Waiting for the ViceTuner server…': {
+          pt: 'Aguardando o servidor do ViceTuner…',
+          es: 'Esperando al servidor de ViceTuner…',
+          pl: 'Oczekiwanie na serwer ViceTuner…',
+        },
+        'Saving. Please wait.': {
+          pt: 'Aguarde a gravação.',
+          es: 'Guardando. Espera.',
+          pl: 'Trwa zapisywanie. Poczekaj.',
+        },
+        'PS5 disconnected.': { pt: 'PS5 desconectado.', es: 'PS5 desconectada.', pl: 'Brak połączenia z PS5.' },
+        'The console adjusted the values. Check your settings.': {
+          pt: 'O console ajustou os valores. Confira a configuração.',
+          es: 'La consola ajustó los valores. Revisa la configuración.',
+          pl: 'Konsola skorygowała wartości. Sprawdź ustawienia.',
+        },
+        'Saved for the next launch.': {
+          pt: 'Salvo para a próxima inicialização.',
+          es: 'Guardado para el próximo inicio.',
+          pl: 'Zapisano na następne uruchomienie.',
+        },
+        'Change applied.': { pt: 'Alteração aplicada.', es: 'Cambio aplicado.', pl: 'Zastosowano zmianę.' },
+        'No confirmation from the console. Check the status.': {
+          pt: 'Sem confirmação do console. Confira o estado.',
+          es: 'Sin confirmación de la consola. Revisa el estado.',
+          pl: 'Brak potwierdzenia z konsoli. Sprawdź stan.',
+        },
+        'Failed to apply changes.': {
+          pt: 'Falha ao aplicar.',
+          es: 'Error al aplicar los cambios.',
+          pl: 'Nie udało się zastosować zmian.',
+        },
+        'Review the {hz} Hz settings before applying.': {
+          pt: 'Confira os ajustes para {hz} Hz antes de aplicar.',
+          es: 'Revisa los ajustes de {hz} Hz antes de aplicar.',
+          pl: 'Przed zastosowaniem sprawdź ustawienia dla {hz} Hz.',
+        },
+        Submissions: { pt: 'Envios', es: 'Envíos', pl: 'Przesłane' },
+        Skips: { pt: 'Descartes', es: 'Omisiones', pl: 'Pominięte' },
+        'HighRes is disabled with FG on base PS5.': {
+          pt: 'HighRes desativado com FG no PS5 base.',
+          es: 'HighRes se desactiva con FG en PS5 base.',
+          pl: 'Na podstawowym PS5 funkcja FG wyłącza HighRes.',
+        },
+        'DRS target capped at the FPS limit.': {
+          pt: 'A meta de DRS foi limitada ao teto de FPS.',
+          es: 'El objetivo de DRS se ajustó al límite de FPS.',
+          pl: 'Cel DRS ograniczono do limitu FPS.',
+        },
+        'Set a render scale to use DRS.': {
+          pt: 'Defina a escala para usar DRS.',
+          es: 'Define la escala para usar DRS.',
+          pl: 'Ustaw skalę renderowania, aby użyć DRS.',
+        },
+        'LFC is inactive during FG.': {
+          pt: 'LFC inativo durante FG.',
+          es: 'LFC inactivo durante FG.',
+          pl: 'LFC nie działa podczas generowania klatek.',
+        },
+        'Locking LOD may cause stuttering while driving.': {
+          pt: 'Fixar o LOD pode causar solavancos ao dirigir.',
+          es: 'Fijar el LOD puede causar tirones al conducir.',
+          pl: 'Blokada LOD może powodować szarpanie podczas jazdy.',
+        },
+        'Keep Pro HighRes at 90% or lower to avoid running out of memory.': {
+          pt: 'Use até 90% com HighRes Pro para evitar falta de memória.',
+          es: 'No superes el 90 % con HighRes Pro para evitar agotar la memoria.',
+          pl: 'Ustaw HighRes Pro na maksymalnie 90%, aby uniknąć braku pamięci.',
+        },
+      };
+      const warningLabels = {
+        'base_highres=1 skipped while fg=1 on Base PS5': 'HighRes is disabled with FG on base PS5.',
+        'fg_depth_fx=1 (FG RCAS) requires fg_sharpness > 0': 'FG Sharpen requires sharpness above zero',
+        'drs target clamped to <= fps': 'DRS target capped at the FPS limit.',
+        'drs requires res_pct > 0': 'Set a render scale to use DRS.',
+        'lfc steps aside while fg=1': 'LFC is inactive during FG.',
+        'lod_lock=1 may cause driving rubberbanding': 'Locking LOD may cause stuttering while driving.',
+        'res_pct>90 with pro_highres leaves minimal main pool (OOM risk; <=90% recommended)':
+          'Keep Pro HighRes at 90% or lower to avoid running out of memory.',
+      };
+      // The payload serves one self-contained HTML document, including all translations.
+      const languages = { en: 'English', pt: 'Português (Brasil)', es: 'Español', pl: 'Polski' };
+      const languageKey = 'vice.language';
+      let preference = 'auto';
+      try {
+        const saved = localStorage.getItem(languageKey);
+        if (Object.prototype.hasOwnProperty.call(languages, saved)) preference = saved;
+      } catch {}
+      function detectLanguage() {
+        for (const tag of [navigator.language, ...(navigator.languages || [])]) {
+          const code = tag?.toLowerCase().split(/[-_]/)[0];
+          if (Object.prototype.hasOwnProperty.call(languages, code)) return code;
+        }
+        return 'en';
+      }
+      let language;
+      function tr(source) {
+        return messages[source]?.[language] ?? source;
+      }
+      function number(value, digits) {
+        return value.toLocaleString(document.documentElement.lang, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+      }
+      function languageSelect(id) {
+        const options = { auto: tr('Automatic') + ' · ' + detectLanguage().toUpperCase(), ...languages };
+        return (
+          '<select id="' +
+          id +
+          '" data-language aria-label="' +
+          tr('Language') +
+          '">' +
+          Object.entries(options)
+            .map(
+              ([code, name]) =>
+                '<option value="' +
+                code +
+                '" ' +
+                (preference === code ? 'selected' : '') +
+                '>' +
+                name +
+                '</option>',
+            )
+            .join('') +
+          '</select>'
+        );
+      }
+      function applyLanguage() {
+        const focused = document.activeElement.id;
+        language = preference === 'auto' ? detectLanguage() : preference;
+        document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
+        root.querySelector('nav').setAttribute('aria-label', tr('Navigation'));
+        $('languageButton').innerHTML = languageSelect('headerLanguage');
+        text('currentLanguage', language.toUpperCase());
+        text('toast', '');
+        if (!statusData) {
+          text('connection', $('warning').textContent ? tr('Disconnected') : tr('Connecting to PS5…'));
+          if ($('warning').textContent) text('warning', tr('Waiting for the ViceTuner server…'));
+        }
+        renderNav();
+        render();
+        if (focused) $(focused)?.focus({ preventScroll: true });
+      }
+      window.addEventListener('languagechange', () => {
+        if (preference === 'auto') applyLanguage();
       });
-      r.appendChild(sg);
-    }
-    el.appendChild(r);
-  });
-}
-function renderAllCfg(){
-  document.getElementById('secBase').style.display=state.is_pro?'none':'';
-  document.getElementById('secPro').style.display=state.is_pro?'':'none';
-  renderPresetTiles('pBase',BASE_PRESETS);renderPresetTiles('pPro',PRO_PRESETS);
-  renderCfgRows('quickLive',QUICK_CFG);
-  renderCfgRows('tunDisp',TUN_DISP);renderCfgRows('tunFg',TUN_FG);renderCfgRows('tunGfx',TUN_GFX);
-  const scOn=state.config.shortcuts==null||+state.config.shortcuts!==0;
-  const scL=document.getElementById('scList'),scN=document.getElementById('scNote');
-  if(scL)scL.style.opacity=scOn?'1':'.45';
-  if(scN)scN.textContent=scOn?'Hold L1 + R1 (L2/R2 released) \u00b7 Active':'Disabled in Tuning \u2192 Graphics & Extras';
-}
-function renderVis(){
-  const el=document.getElementById('presets');el.innerHTML='';
-  VIS_PRESETS.forEach(p=>{
-    const b=document.createElement('button');b.className='tile'+(state.preset===p.id?' sel':'');
-    b.innerHTML='<div class="tile-top"><div class="tile-n">'+p.n+'</div><span class="swatch" style="background:'+p.c+'"></span></div><div class="tile-d">'+p.d+'</div>';
-    b.onclick=async()=>{state.preset=p.id;await fetch('/api/preset',{method:'POST',body:'preset='+p.id});await loadStatus(true);toast('Profile: '+b.querySelector('.tile-n').textContent);};
-    el.appendChild(b);
-  });
-}
-function renderSliders(){
-  const el=document.getElementById('sliders');el.innerHTML='';
-  SLIDER_DEF.forEach(d=>{
-    const cur=state.sliders[d.k]!=null?+state.sliders[d.k]:1;
-    const r=document.createElement('div');r.className='row';
-    r.innerHTML='<div><div class="rl">'+d.l+'</div><div class="rs">'+d.s+'</div></div><div class="rng-wrap"><button class="stp" type="button">&minus;</button><input type="range" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" value="'+cur+'"><button class="stp" type="button">+</button><span class="val">'+cur.toFixed(2)+'</span></div>';
-    const inp=r.querySelector('input'),vl=r.querySelector('.val'),bs=r.querySelectorAll('.stp');
-    const apply=v=>{v=Math.round(Math.max(d.min,Math.min(d.max,v))*100)/100;inp.value=v;state.sliders[d.k]=v;vl.textContent=v.toFixed(2);fetch('/api/sliders',{method:'POST',body:d.k+'='+v.toFixed(2)});};
-    inp.oninput=()=>apply(+inp.value);bs[0].onclick=()=>apply(+inp.value-d.step);bs[1].onclick=()=>apply(+inp.value+d.step);
-    el.appendChild(r);
-  });
-  TOG_DEF.forEach(t=>{
-    const on=!!state.sliders[t.k];
-    const r=document.createElement('div');r.className='row';
-    r.innerHTML='<div><div class="rl">'+t.l+'</div><div class="rs">'+t.s+'</div></div>';
-    const sw=document.createElement('button');sw.className='sw'+(on?' on':'');
-    sw.onclick=()=>{const nv=on?0:1;state.sliders[t.k]=nv;state.config[t.k]=nv;renderSliders();fetch('/api/sliders',{method:'POST',body:t.k+'='+nv});};
-    r.appendChild(sw);el.appendChild(r);
-  });
-}
-function renderCam(){
-  const el=document.getElementById('camRows');el.innerHTML='';
-  const fov=state.camera.fov_scale!=null?+state.camera.fov_scale:1;
-  const r1=document.createElement('div');r1.className='row';
-  r1.innerHTML='<div><div class="rl">Camera FOV Multiplier</div><div class="rs">Wider field of view (0.70x &ndash; 1.40x)</div></div><div class="rng-wrap"><button class="stp" type="button">&minus;</button><input type="range" min="0.70" max="1.40" step="0.05" value="'+fov+'"><button class="stp" type="button">+</button><span class="val">'+fov.toFixed(2)+'x</span></div>';
-  const fi=r1.querySelector('input'),fv=r1.querySelector('.val'),fb=r1.querySelectorAll('.stp');
-  const applyFov=v=>{v=Math.round(Math.max(0.70,Math.min(1.40,v))*100)/100;fi.value=v;state.camera.fov_scale=v;fv.textContent=v.toFixed(2)+'x';fetch('/api/camera',{method:'POST',body:'fov_scale='+v.toFixed(2)});};
-  fi.oninput=()=>applyFov(+fi.value);fb[0].onclick=()=>applyFov(+fi.value-0.05);fb[1].onclick=()=>applyFov(+fi.value+0.05);
-  el.appendChild(r1);
-  const r2=document.createElement('div');r2.className='row';
-  r2.innerHTML='<div><div class="rl">Ultrawide Aspect Ratio</div><div class="rs">Fix 3D proportions on 21:9 / 32:9 monitors</div></div><div class="seg"></div>';
-  ASP_DEF.forEach(a=>{
-    const b=document.createElement('button');b.className='seg-b'+(state.camera.aspect_mode===a.v?' on':'');b.textContent=a.n;
-    b.onclick=()=>{state.camera.aspect_mode=a.v;renderCam();fetch('/api/camera',{method:'POST',body:'aspect_mode='+a.v});toast('Aspect: '+a.n);};
-    r2.querySelector('.seg').appendChild(b);
-  });
-  el.appendChild(r2);
-  [
-    {k:'sky_fix',l:'Sky &amp; Side Darkening Fix',s:'Removes edge darkening (POSTFX_DynamicGradient)'},
-    {k:'lod_lock',l:'LOD Lock 1.0',s:'Stops background LOD cuts (may cause driving rubberbanding &mdash; keep OFF if noticed)'},
-    {k:'quality_lock',l:'Action-Mode Quality Lock',s:'Blocks shadow/fog cuts during chases &amp; action'}
-  ].forEach(x=>{
-    const on=!!state[x.k];
-    const r=document.createElement('div');r.className='row';
-    r.innerHTML='<div><div class="rl">'+x.l+'</div><div class="rs">'+x.s+'</div></div>';
-    const sw=document.createElement('button');sw.className='sw'+(on?' on':'');
-    sw.onclick=()=>{const nv=on?0:1;state[x.k]=nv;state.config[x.k]=nv;renderCam();fetch('/api/antidowngrade',{method:'POST',body:x.k+'='+nv});};
-    r.appendChild(sw);el.appendChild(r);
-  });
-}
-function drawFt(){
-  const cv=document.getElementById('ftCvs');if(!cv)return;
-  const ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
-  ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;
-  [16.7,25,33.3].forEach(ms=>{const y=h-(ms/50)*h;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();});
-  if(ftHist.length<2)return;
-  ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();
-  ftHist.forEach((ms,i)=>{const x=(i/(60-1))*w,y=h-Math.min(50,Math.max(0,ms))/50*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-  ctx.stroke();
-}
-function hkTxt(v){return v===0?'Installed':(v===1?'Stock/Ready':(v===-2?'Cave Busy':'Error ('+v+')'));}
-function hkCls(v){return v>=0?'d-ok':(v===-2?'d-warn':'d-err');}
-async function loadDiag(){
-  try{
-    const d=await fetch('/api/diagnostics?dry_run=1').then(r=>r.json());
-    const h=d.hooks||{};
-    const items=[
-      ['Dry-Run Check',d.dry_ok?'Pass':'Mismatch',d.dry_ok?'d-ok':'d-warn'],
-      ['Timecycle Hook',hkTxt(h.timecycle),hkCls(h.timecycle)],
-      ['Camera FOV',hkTxt(h.cam_fov),hkCls(h.cam_fov)],
-      ['Camera Aspect',hkTxt(h.cam_aspect),hkCls(h.cam_aspect)],
-      ['FG Status',d.fg&&d.fg.enabled?(d.fg.flips+' flips / '+d.fg.skips+' skips'):'OFF',d.fg&&d.fg.enabled?'d-ok':''],
-      ['Compat Flags',d.compat_flags?('0x'+d.compat_flags.toString(16)):'Clean',d.compat_flags?'d-warn':'d-ok']
-    ];
-    document.getElementById('diagGrid').innerHTML=items.map(x=>'<div class="d-item '+x[2]+'">'+x[0]+'<b>'+x[1]+'</b></div>').join('');
-  }catch(e){}
-}
-document.getElementById('btnRefDiag').onclick=()=>loadDiag().then(()=>toast('Diagnostics refreshed'));
-document.getElementById('btnSaveCfg').onclick=()=>saveCfg('Saved to /data/vicetuner/config.txt');
-document.getElementById('btnResetCfg').onclick=async()=>{
-  Object.assign(state.config,{fps:60,fg:0,fg_mode:1,fg_enhanced_hud:0,fg_sharpness:0,fg_depth_fx:0,fg_dof_focus:50,reflex:0,atw:1,lfc:0,shortcuts:1,drs:0,refresh_hz:0,res_pct:50,output_res:0,weather_fix:0,auto_fps:0,low_shadows:0,low_reflections:0,low_volumetric:0,low_bvh:0,lod_scale:0,motion_blur:1,pro_highres:0,base_highres:0,pro_rt_half:0,pro_taa2u:0});
-  renderAllCfg();await saveCfg('Config reset to defaults');
-};
-document.getElementById('btnResetSliders').onclick=async()=>{await fetch('/api/preset',{method:'POST',body:'preset=0'});await loadStatus(true);toast('Sliders reset');};
-document.getElementById('btnResetCam').onclick=async()=>{state.camera={fov_scale:1,aspect_mode:0};state.sky_fix=0;state.lod_lock=0;state.quality_lock=0;state.config.sky_fix=0;state.config.lod_lock=0;state.config.quality_lock=0;await fetch('/api/camera',{method:'POST',body:'fov_scale=1.00&aspect_mode=0'});await fetch('/api/antidowngrade',{method:'POST',body:'sky_fix=0&lod_lock=0&quality_lock=0'});renderCam();toast('Camera & Anti-Downgrade reset');};
 
-function cfgText(){return Object.entries(state.config).map(([k,v])=>k+'='+v).join('\n');}
-function copyText(txt,msg){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>toast(msg),()=>fallbackCopy(txt,msg));}else fallbackCopy(txt,msg);}
-function fallbackCopy(txt,msg){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg);}catch(e){toast('Copy failed — use Download Report');}document.body.removeChild(ta);}
-async function buildReport(){
-  const [dg,lg]=await Promise.all([fetch('/api/diagnostics?dry_run=1').then(r=>r.text()).catch(()=>'{}'),fetch('/api/log').then(r=>r.text()).catch(()=>'')]);
-  return 'ViceTuner '+document.getElementById('ver').textContent+' Bug Report\nSystem: '+document.getElementById('sysBar').textContent+'\n\n--- config.txt ---\n'+cfgText()+'\n\n--- diagnostics ---\n'+dg+'\n\n--- vicetuner.log (tail) ---\n'+lg;
-}
-document.getElementById('btnCopyRep').onclick=async()=>{const rep=await buildReport();copyText(rep,'Report copied for Discord');};
-document.getElementById('btnDlRep').onclick=async()=>{const rep=await buildReport();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rep],{type:'text/plain'}));a.download='vicetuner-report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);toast('Downloaded vicetuner-report.txt');};
-document.getElementById('btnGhIssue').onclick=async()=>{const rep=await buildReport();const body=rep.length>5500?rep.slice(0,5500)+'\n...(truncated — attach downloaded vicetuner-report.txt for full log)':rep;window.open('https://github.com/HSgod/ViceTuner/issues/new?title='+encodeURIComponent('[Bug '+document.getElementById('ver').textContent+'] ')+'&body='+encodeURIComponent('Describe what happened:\n\n```text\n'+body+'\n```'),'_blank');};
-document.getElementById('btnCopyCfg').onclick=()=>copyText(cfgText(),'Config copied to clipboard');
-document.getElementById('btnImpCfg').onclick=async()=>{
-  const raw=prompt('Paste config.txt lines (key=value):');if(!raw)return;
-  let n=0;raw.split(/\r?\n/).forEach(l=>{const m=l.trim().match(/^([a-z0-9_]+)\s*=\s*([^\s#]+)/i);if(!m)return;const k=m[1],v=m[2];if(k in state.config){state.config[k]=(v==='auto'?0:+v);n++;}});
-  if(n>0){renderAllCfg();await saveCfg('Imported '+n+' setting(s)');}else toast('No valid config keys found');
-};
+      const tabs = ['Home', 'Performance', 'Frame Gen', 'Visuals', 'System'];
+      const modes = ['Low Latency 2×', 'Smooth 2×', 'Smooth 3×', 'MOTION 2×'];
+      const state = { tab: 0, config: {} };
+      let statusData = null,
+        pending = {},
+        custom = null,
+        busy = false,
+        polling = false,
+        online = false,
+        revision = 0;
+      let restartPid = null;
+      const ftHist = [];
+      // Count submitted intermediate frames over a polling interval, never assume every slot was filled.
+      let sample = null,
+        generatedRate = null;
+      function sampleFrames(j) {
+        const now = performance.now();
+        if (
+          !online ||
+          !j.game_attached ||
+          !j.config.fg ||
+          j.fg_conflict ||
+          !(j.fg_reg_state & 8) ||
+          j.fg_reg_state & 128 ||
+          j.pid !== statusData?.pid ||
+          j.config.fg_mode !== statusData?.config.fg_mode ||
+          j.fg_flips < sample?.flips
+        ) {
+          sample = null;
+          generatedRate = null;
+        }
+        if (!j.game_attached || !j.config.fg) return;
+        if (sample && now - sample.time < 600) return;
+        generatedRate =
+          sample && now - sample.time < 3000 ? ((j.fg_flips - sample.flips) * 1000) / (now - sample.time) : null;
+        sample = { time: now, flips: j.fg_flips };
+      }
 
-async function loadStatus(full=true){
-  try{
-    const j=await fetch('/api/status').then(r=>r.json());
-    document.getElementById('ver').textContent='v'+j.version;
-    const badFormat=!!(j.game_attached && j.config && j.config.fg && (j.fg_reg_state & 128));
-    const fgAct=j.game_attached&&j.config&&j.config.fg===1&&(j.fg_reg_state&8)&&!badFormat&&j.fg_flips>0;
-    const fgMult=(j.config&&j.config.fg_mode===2)?3:2;
-    document.getElementById('fps').textContent=j.live_fps>0?(fgAct?(Math.round(j.live_fps)+' \u2192 '+Math.round(j.live_fps*fgMult)+' FPS'):(j.live_fps.toFixed(1)+' FPS')):'-- FPS';
-    const te=document.getElementById('tmp');
-    if(j.cpu_temp_c>0){te.style.display='inline-flex';te.innerHTML=j.cpu_temp_c+'&deg;C';}else te.style.display='none';
-    document.getElementById('dot').className='dot'+(j.game_attached?' ok':'');
-    document.getElementById('st').textContent=j.game_attached?'GTA VI (PID '+j.pid+')':'Waiting for GTA VI';
-    document.getElementById('warnBar').classList.toggle('show',!!j.fg_conflict);
-    const cb=document.getElementById('compatBar');
-    if(j.compat_warn){cb.innerHTML='<b>Config notice:</b> '+j.compat_warn;cb.classList.add('show');}else cb.classList.remove('show');
-    const mdl=j.is_pro?'PS5 Pro':'PS5 Fat / Slim';
-    const fw=j.fw_str&&j.fw_str!=='0.00'?'FW '+j.fw_str:'FW --';
-    const hz=j.game_attached?(j.hz120?'120 Hz':'60 Hz'):'Display --';
-    const vrrTag=j.vrr_on===1?(' &middot; <b>VRR ON</b>'+(j.vrr_min_hz&&j.vrr_max_hz?' ('+j.vrr_min_hz+'-'+j.vrr_max_hz+'Hz)':'')):(j.vrr_on===0?' &middot; VRR OFF':'');
-    const th=j.cpu_temp_c>0?('CPU '+j.cpu_temp_c+'&deg;C'+(j.soc_temp_c>0?' / SoC '+j.soc_temp_c+'&deg;C':'')):'';
-    document.getElementById('sysBar').innerHTML='<span><b>'+mdl+'</b> &middot; '+fw+(j.title_id?' &middot; <b>'+j.title_id+'</b>':'')+' &middot; '+hz+vrrTag+'</span>'+(th?'<span><b>'+th+'</b></span>':'');
-    const ftMs=j.fg_avg_dt_us>0?(j.fg_avg_dt_us/1000):(j.live_fps>0?(1000/j.live_fps):0);
-    if(ftMs>0){ftHist.push(ftMs);if(ftHist.length>60)ftHist.shift();drawFt();}
-    document.getElementById('formatBar').classList.toggle('show',badFormat);
-    const fgLbl=badFormat?'Inactive':j.config&&j.config.fg?j.config.fg_mode===3?'ON (MOTION 2x)':(j.config.fg_mode===2?'ON (Smooth 3x)':(j.config.fg_mode===1?'ON (Smooth 2x)':'ON (Low-Latency)')):'OFF';
-    document.getElementById('infoTxt').innerHTML='<span>FrameTime: <b>'+(ftMs>0?ftMs.toFixed(1)+' ms':'--')+'</b> &middot; FG: <b>'+fgLbl+'</b> &middot; Flips: <b>'+(j.fg_flips||0)+'</b> &middot; Skips: <b>'+(j.fg_skips||0)+'</b>'+(j.lfc_rate>=0?' &middot; LFC: <b>rate '+j.lfc_rate+'</b> ('+(j.lfc_changes||0)+')':'')+'</span>'+(j.drs_pct>0?'<span>Scale: <b>'+j.drs_pct+'%</b></span>':'');
-    const noFg=j.game_attached&&!j.fg_reg_state?1:0;
-    const vrrOn=typeof j.vrr_on==='number'?j.vrr_on:-1;
-    if(noFg!==state.no_fg||vrrOn!==state.vrr_on){state.no_fg=noFg;state.vrr_on=vrrOn;if(!full)renderAllCfg();}
-    if(full){
-      state.preset=j.preset;state.sliders=j.sliders;state.config=j.config;state.is_pro=j.is_pro?1:0;
-      state.camera=j.camera||state.camera;state.lod_lock=j.lod_lock||0;state.sky_fix=j.sky_fix||0;state.quality_lock=j.quality_lock||0;state.vrr_on=vrrOn;
-      renderAllCfg();renderVis();renderSliders();renderCam();
-    }
-  }catch(e){}
-}
-document.addEventListener('keydown',e=>{
-  if(e.key==='PageUp'||e.keyCode===33){e.preventDefault();setTab(state.tab-1);}
-  else if(e.key==='PageDown'||e.keyCode===34){e.preventDefault();setTab(state.tab+1);}
-});
-let gpPrevL=false,gpPrevR=false;
-setInterval(()=>{
-  if(!navigator.getGamepads)return;
-  const pads=navigator.getGamepads();
-  for(let i=0;i<pads.length;i++){
-    const p=pads[i];if(!p||!p.buttons||p.buttons.length<6)continue;
-    const l=!!p.buttons[4].pressed,r=!!p.buttons[5].pressed;
-    if(l&&!gpPrevL)setTab(state.tab-1);
-    if(r&&!gpPrevR)setTab(state.tab+1);
-    gpPrevL=l;gpPrevR=r;break;
-  }
-},80);
-loadStatus(true);
-setInterval(()=>loadStatus(false),1000);
-</script>
-</body>
+      const draft = () => ({ ...state.config, ...pending });
+      const hz = () => (statusData.game_attached ? (statusData.hz120 ? 120 : 60) : 0);
+      const pro = () => !!statusData.is_pro;
+      const mult = (c) => (!c.fg ? 1 : c.fg_mode === 2 ? 3 : 2);
+      const mode = (c) => (c.fg ? modes[c.fg_mode] : tr('Native'));
+      const target = (c) => c.fps * mult(c);
+      const profileKey = () => 'vice.performance.' + (pro() ? 'pro' : 'base');
+      const text = (id, value) => {
+        if ($(id)) $(id).textContent = value;
+      };
+      function toast(msg) {
+        text('toast', msg);
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => text('toast', ''), 3400);
+      }
+
+      const paths = [
+        'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
+        'M3 18a10 10 0 1 1 18 0H3ZM12 15l5-6',
+        'M12 2 1 8l11 6 11-6ZM2 12l10 6 10-6M2 16l10 6 10-6',
+        'M2 12Q12-4 22 12 12 28 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+        'M5 3v6m0 4v8M12 3v11m0 4v3M19 3v3m0 4v11M2 9h6v4H2zM9 14h6v4H9zM16 6h6v4h-6z',
+        'M2 13h5l3-10 4 18 3-8h5',
+        'M14 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0M11 9v8',
+        'M3 4h18v13H3zM12 17v4m-5 0h10',
+        'M3 12h18m-7-7 7 7-7 7',
+        'M3 12l6 6L21 5',
+        'M13 2 3 14h8l-1 8 11-13h-9Z',
+        'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10',
+        'M9 5l7 7-7 7',
+      ];
+      const icon = (i, w = 19) =>
+        `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[i]}"/></svg>`;
+      function scene() {
+        let city = '',
+          water = '',
+          stars = '',
+          seed = 16;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        }
+        for (let i = 0; i < 70; i++)
+          stars += `<circle cx="${rand() * 640}" cy="${rand() * 100}" r="${rand() * 0.9}" fill="#ffdbff"/>`;
+        for (let l = 0; l < 2; l++)
+          for (let x = 0; x < 640;) {
+            let w = 9 + rand() * 23,
+              h = 6 + rand() * (l ? 53 : 88) * (Math.abs(x - 408) < 57 ? 0.35 : 1),
+              y = 166 - h;
+            city += `<g fill="${l ? '#161330' : '#562463'}"><rect x="${x}" y="${y}" width="${w}" height="${h + 1}"/><rect x="${x + w * 0.2}" y="${y - 5}" width="${w * 0.6}" height="6"/></g>`;
+            if (h > 46) city += `<path d="M${x + 3} ${y}v${h}" stroke="#ed6fcb" stroke-width="1.5"/>`;
+            for (let a = 3; a < w - 2; a += 5)
+              for (let b = 4; b < h; b += 6)
+                if (rand() > 0.55)
+                  city += `<rect x="${x + a}" y="${y + b}" width="2.5" height="1.5" fill="${rand() > 0.6 ? '#68d4ff' : '#ff9ba2'}"/>`;
+            x += w + 1;
+          }
+        for (let i = 0; i < 300; i++) {
+          let x = rand() * 640;
+          water += `<rect x="${x}" y="${168 + rand() * 55}" width="${rand() * 32}" height="1" opacity="${rand() * 0.8}" fill="${Math.abs(x - 396) < 50 ? '#ff8cad' : rand() > 0.5 ? '#a03fff' : '#3a76c9'}"/>`;
+        }
+        let leaves = '';
+        for (let a of [-165, -134, -104, -65, -28, 5, 39, 68, 132, 158]) {
+          let d = 'M0 0Q32 -29 74 11';
+          for (let j = 72; j > 0; j -= 4) {
+            let v = (11 * j) / 74 - 55 * (j / 74) * (1 - j / 74);
+            d += `L${j - 4} ${v + 12}L${j - 3} ${v + 3}`;
+          }
+          leaves += `<path transform="rotate(${a}) scale(${0.65 + rand() * 0.5} .85)" d="${d}Z"/>`;
+        }
+        return `<svg class="scene" aria-hidden="true" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid slice"><defs>
+<linearGradient id="skyvt" x2="0" y2="1"><stop stop-color="#21184d"/><stop offset=".35" stop-color="#7736a5"/><stop offset=".6" stop-color="#ed509a"/><stop offset=".76" stop-color="#ff997f"/><stop offset=".77" stop-color="#51256b"/><stop offset="1" stop-color="#10163b"/></linearGradient>
+<linearGradient id="sunvt" x2="0" y2="1"><stop stop-color="#fff1a4"/><stop offset=".52" stop-color="#ff997c"/><stop offset="1" stop-color="#ff2886"/></linearGradient>
+<clipPath id="cutvt"><path d="M320 20h180v61H320zM320 83h180v10H320zM320 96h180v9H320zM320 109h180v8H320zM320 122h180v7H320zM320 135h180v5H320zM320 146h180v4H320z"/></clipPath>
+<g id="palmvt" fill="#100d27"><path d="M-4 0Q23 73 5 196H22Q36 79 3 0Z"/>${leaves}</g></defs>
+<rect width="640" height="220" fill="url(#skyvt)"/>${stars}<circle cx="410" cy="95" r="61" fill="url(#sunvt)" clip-path="url(#cutvt)"/>${city}${water}
+<use href="#palmvt" transform="translate(558 51) scale(1.06)"/><use href="#palmvt" transform="translate(613 102) scale(-.74 .74)"/><use href="#palmvt" transform="translate(249 97) scale(-.77 .77)"/></svg>`;
+      }
+      const art = scene();
+      const btn = (a, t, cls = '', attrs = '') => `<button data-act="${a}" class="${cls}" ${attrs}>${t}</button>`;
+      const select = (k, options, v, label) =>
+        `<select aria-label="${label}" data-key="${k}">${options.map((t, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      const row = (n, v, s = '') =>
+        `<div class="row"><div>${n}${s ? '<small>' + s + '</small>' : ''}</div>${v}</div>`;
+      const box = (n, body, extra = '') =>
+        `<section class="box"><div class="pack"><h2>${n}</h2>${extra}</div>${body}</section>`;
+      const pick = (a, i, title, sub, right, on, disabled = false) =>
+        btn(
+          a,
+          `<span class="glyph">${icon(i)}</span><span>${title}<small>${sub}</small></span><strong>${right}</strong>${icon(on ? 9 : 12, 15)}`,
+          'pick',
+          `aria-pressed="${on}" ${disabled ? 'disabled' : ''}`,
+        );
+      const VIS_PRESETS = [
+        { id: 0, n: 'Stock', d: 'Original Rockstar lighting &amp; colors', c: '#8e8e93' },
+        { id: 1, n: 'Vice City Neon', d: 'Vibrant neon glow &amp; magenta/cyan pop', c: '#f472b6' },
+        { id: 2, n: 'Crisp & Clear', d: 'Clean lens (no grain/vignette) + far LOD', c: '#38bdf8' },
+        { id: 3, n: 'Filmic Cinema', d: 'Hable filmic curve with deeper contrast', c: '#f59e0b' },
+        { id: 4, n: 'Clear Night', d: '2.5x stars &amp; neon reflections at night', c: '#818cf8' },
+        { id: 5, n: 'Miami Sunset', d: 'Warm golden-hour amber &amp; tropical bloom', c: '#fb923c' },
+        { id: 6, n: 'OLED True Black', d: 'Deep OLED blacks &amp; punchy highlights', c: '#0a84ff' },
+        { id: 7, n: 'Natural Daylight', d: 'Neutral photorealistic balance', c: '#34d399' },
+        { id: 8, n: 'Gritty Liberty', d: 'Cool desaturated GTA IV atmosphere', c: '#64748b' },
+        { id: 9, n: 'Neo-Noir B&W', d: 'High-contrast monochrome cinema', c: '#e4e4e7' },
+        { id: 10, n: 'Cyberpunk 2084', d: 'Cool cyan nights &amp; 2.8x neon reflections', c: '#06b6d4' },
+        { id: 11, n: '80s VHS Retro', d: 'Warm analog tape glow, grain &amp; lifted blacks', c: '#c084fc' },
+        { id: 12, n: 'Tropical HDR', d: 'Bright Leonida beach colors &amp; far horizon', c: '#2dd4bf' },
+        { id: 13, n: 'Teal & Orange', d: 'Hollywood blockbuster filmic color grading', c: '#ea580c' },
+        { id: 14, n: 'Vintage Sepia', d: 'Warm sun-bleached analog film postcard', c: '#b45309' },
+        { id: 15, n: 'Emerald Cinema', d: 'Cool emerald-green film tint &amp; deep shadows', c: '#22c55e' },
+      ];
+      const settingLabels = {
+        fps: 'FPS cap',
+        res_pct: 'Render scale',
+        output_res: 'Output resolution',
+        refresh_hz: 'HDMI refresh rate',
+        drs: 'Dynamic resolution',
+        lfc: 'VRR compensation (LFC)',
+        fg: 'Frame Generation',
+        fg_mode: 'Mode',
+        fg_enhanced_hud: 'Enhanced HUD',
+        atw: 'DualSense ATW',
+        reflex: 'PS5 Reflex / Anti-Lag',
+        fg_sharpness: 'RCAS sharpness',
+        fg_depth_fx: 'Depth effect',
+        fg_dof_focus: 'Focus distance',
+        weather_fix: 'Dynamic weather',
+        motion_blur: 'Motion blur',
+        low_shadows: 'Shadow reduction',
+        low_reflections: 'Simplified reflections',
+        low_volumetric: 'Simplified clouds and fog',
+        low_bvh: 'Reduced RT BVH',
+        lod_scale: 'Draw distance',
+        pro_highres: 'HighRes Pro',
+        base_highres: 'Experimental HighRes',
+        pro_rt_half: 'Reduced ray tracing',
+        pro_taa2u: 'Upscaler',
+        shortcuts: 'DualSense shortcuts',
+        no_vignette: 'Remove vignette',
+        no_grain: 'Remove film grain',
+        no_ca: 'Remove chromatic aberration',
+        no_lens_dist: 'Remove lens distortion',
+        sky_fix: 'Fix dark edges',
+        lod_lock: 'Lock LOD at 1.0',
+        quality_lock: 'Keep quality during action',
+        aspect_mode: 'Aspect ratio',
+        preset: 'Visual profile',
+      };
+      const live = new Set(
+        'fps drs lfc fg fg_mode fg_enhanced_hud atw reflex fg_sharpness fg_depth_fx fg_dof_focus shortcuts weather_fix'.split(
+          ' ',
+        ),
+      );
+      const performanceKeys =
+        'fps res_pct output_res refresh_hz drs lfc fg fg_mode fg_enhanced_hud atw reflex fg_sharpness fg_depth_fx fg_dof_focus motion_blur low_shadows low_reflections low_volumetric low_bvh lod_scale pro_highres base_highres pro_rt_half pro_taa2u'.split(
+          ' ',
+        );
+      const labels = {
+        output_res: { 0: '4K', 1080: '1080p', 1440: '1440p' },
+        refresh_hz: { 0: 'Auto', 60: '60 Hz', 120: '120 Hz' },
+        fg_mode: modes,
+        fg_depth_fx: ['Off', 'FG Sharpen', 'Depth DoF'],
+        pro_taa2u: ['PSSR', 'TAA2U'],
+        low_shadows: ['Stock', 'T1', 'T2', 'T3'],
+        aspect_mode: ['16:9', '21:9', '32:9'],
+        drs: { 0: 'Off' },
+        preset: VIS_PRESETS.map((p) => p.n),
+      };
+      function fmt(k, v) {
+        if (labels[k]?.[v] != null) return k === 'preset' ? labels[k][v] : tr(labels[k][v]);
+        if (['res_pct', 'lod_scale'].includes(k) && !v) return tr('Stock');
+        if (['fg_dof_focus', 'fg_sharpness', 'res_pct', 'lod_scale'].includes(k)) return v + '%';
+        if (['fps', 'drs'].includes(k)) return v + ' FPS';
+        return v === 1 ? tr('On') : v === 0 ? tr('Off') : v;
+      }
+      function needsBoot(k) {
+        return !live.has(k) || (k === 'fg' && statusData.game_attached && !statusData.fg_reg_state && draft().fg);
+      }
+      const hint = (k) => (needsBoot(k) ? tr('Next launch') : tr('Live'));
+      const more = (body, label = tr('Advanced options')) =>
+        `<details><summary>${label}</summary>${body}</details>`;
+      function sw(k, s = hint(k), path = 'config', v = draft()[k], disabled = false) {
+        return row(
+          tr(settingLabels[k]),
+          btn(
+            `write:${path}:${k}:${+!v}`,
+            '',
+            'switch',
+            `role="switch" aria-label="${tr(settingLabels[k])}" aria-checked="${!!v}" ${disabled ? 'disabled' : ''}`,
+          ),
+          s,
+        );
+      }
+      function seg(k, values, s = hint(k), path = 'config', cur = draft()[k]) {
+        const c = draft();
+        const limit = c.refresh_hz || hz() || 120;
+        const unavailable = (v) => k === 'fps' && c.fg && v * mult(c) > limit;
+        return row(
+          tr(settingLabels[k]),
+          '<div class="seg">' +
+            values
+              .map((v) =>
+                btn(
+                  `write:${path}:${k}:${v}`,
+                  k === 'fps' || (k === 'drs' && v) ? v : fmt(k, v),
+                  '',
+                  `aria-pressed="${v === cur}" ${unavailable(v) ? 'disabled' : ''}`,
+                ),
+              )
+              .join('') +
+            '</div>',
+          s,
+        );
+      }
+      function choose(k, values, s = hint(k)) {
+        let cur = draft()[k];
+        if (!values.includes(cur)) values.push(cur);
+        return row(
+          tr(settingLabels[k]),
+          `<select data-key="${k}" aria-label="${tr(settingLabels[k])}">${values.map((v) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${fmt(k, v)}</option>`).join('')}</select>`,
+          s,
+        );
+      }
+      const presetSelect = () =>
+        row(tr('Look'), select('preset', labels.preset, statusData.preset, tr('Look')), tr('Live'));
+      const fps = () => {
+        const values = [30, 40, 60];
+        const c = draft();
+        if (!values.includes(c.fps)) values.push(c.fps);
+        return seg('fps', values);
+      };
+      const fg = () =>
+        sw(
+          'fg',
+          needsBoot('fg') || !statusData.fg_reg_state
+            ? tr('Enable before launch · 64 MB')
+            : mode(draft()) + ' · ' + tr('Live'),
+        );
+      function profiles() {
+        const native = {
+          fps: 40,
+          fg: 0,
+          refresh_hz: 0,
+          res_pct: pro() ? 60 : 55,
+          output_res: 0,
+          motion_blur: 0,
+          low_shadows: 0,
+          low_reflections: 0,
+          low_volumetric: 0,
+          low_bvh: 0,
+          lod_scale: 0,
+          pro_highres: 0,
+          base_highres: 0,
+          pro_rt_half: 0,
+          pro_taa2u: 0,
+        };
+        const fast = {
+          ...native,
+          fg: 1,
+          fg_mode: 1,
+          ...(pro() ? {} : { res_pct: 50, low_shadows: 1, low_reflections: 1, low_volumetric: 1, lod_scale: 80 }),
+        };
+        const smooth = { ...fast, fps: 30 };
+        const last = pro()
+          ? { ...native, res_pct: 80, pro_highres: 1 }
+          : { ...native, fps: 60, res_pct: 50, refresh_hz: 60 };
+        const high = hz() === 120;
+        const balanced = high ? { ...fast, fg_mode: statusData.vrr_on === 1 ? 1 : 2 } : smooth;
+        let list = [
+          [tr('Balanced'), 1, balanced],
+          [tr('Quality'), 3, { ...smooth, res_pct: 65 }],
+          [tr('Low latency'), 10, { ...balanced, fg_mode: 0 }],
+          [tr('Native'), 11, { ...native, fps: high ? 40 : 30 }],
+        ];
+        if (!hz() || (high && balanced.fg_mode !== 2)) list.push([tr('Smoothness'), 5, { ...fast, fg_mode: 2 }]);
+        if (!hz()) list.push(['VRR 120 Hz', 2, fast], [tr('Native 120 Hz'), 11, native]);
+        if (high) {
+          list.push(['TV 60 Hz', 7, smooth]);
+          if (balanced.fg_mode === 2) list.push(['VRR 120 Hz', 2, fast]);
+        }
+        list.push([pro() ? 'HighRes' : tr('Unlocked'), 4, last]);
+        if (custom) list.push([tr('My profile'), 4, custom]);
+        return list;
+      }
+      const matches = (c, p) => Object.keys(p).every((k) => c[k] === p[k]);
+      function home() {
+        const c = draft(),
+          list = profiles();
+        const title = list.find((p) => matches(state.config, p[2]))?.[0] || tr('Custom');
+        const tile = ([name, i, p], j) =>
+          pick(
+            'profile:' + j,
+            i,
+            name,
+            (j === 0 && hz() ? tr('Recommended') + ' · ' : '') + mode(p) + ' · ' + fmt('res_pct', p.res_pct),
+            p.fps + (p.fg ? ' → ' + target(p) : '') + ' FPS',
+            matches(c, p),
+          );
+        const top =
+          list.slice(0, 4).map(tile).join('') +
+          more(
+            list
+              .slice(4)
+              .map((p, i) => tile(p, i + 4))
+              .join(''),
+            tr('More profiles'),
+          );
+        return `<div class="hero">${art}<div class="numbers"><div class="cap pink">GTA VI &nbsp; / &nbsp; ${title}</div>
+<div class="flex"><div><b id="fps">—</b><span class="cap">${tr('Game FPS')}</span></div>${icon(8, 28)}<div class="ice"><b id="out">—</b><span class="cap ice">${tr('Estimated FPS')}</span></div></div>
+<strong id="runtime"></strong> &nbsp;·&nbsp; ${fmt('output_res', state.config.output_res)} &nbsp;·&nbsp; ${pro() && !state.config.pro_taa2u ? 'PSSR' : 'TAA2U'}</div></div>
+<div class="stats">${[
+          [5, tr('Frame time'), 'ms'],
+          [6, tr('Temperature'), 'temp'],
+          [7, tr('Display'), 'display'],
+        ]
+          .map(
+            ([i, n, id]) => `<div>${icon(i, 23)}<div><small>${n}</small><strong id="${id}">—</strong></div></div>`,
+          )
+          .join('')}</div>
+<div class="grid">${box(tr('Game profiles'), top, btn('save', custom ? tr('Update profile') : tr('+ Save profile'), 'link', Object.keys(pending).length ? 'disabled' : ''))}
+${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Configure Frame Gen') + ' ' + icon(8, 16), 'link'))}</div>`;
+      }
+      function perf() {
+        let c = draft(),
+          r = c.res_pct;
+        return (
+          '<div class="grid">' +
+          box(
+            tr('Display and resolution'),
+            fps() +
+              choose(
+                'res_pct',
+                [0, 45, 50, 55, 60, 65, 70, 80, 90, 100],
+                (r
+                  ? '≈ ' +
+                    Math.round(((((c.output_res || 2160) * 16) / 9) * r) / 100) +
+                    ' × ' +
+                    Math.round(((c.output_res || 2160) * r) / 100) +
+                    ' · '
+                  : '') + hint('res_pct'),
+              ) +
+              seg('output_res', [0, 1440, 1080]) +
+              seg('refresh_hz', [0, 60, 120]) +
+              more(
+                seg('drs', [0, 30, 40, 60], tr('Live · set render scale first')) +
+                  sw(
+                    'lfc',
+                    tr('120 Hz with VRR and FG off'),
+                    'config',
+                    c.lfc,
+                    !c.lfc && (!!c.fg || statusData.vrr_on === 0),
+                  ),
+              ),
+          ) +
+          box(
+            tr('Graphics quality'),
+            sw('motion_blur') +
+              seg('low_shadows', [0, 1, 2, 3]) +
+              sw('low_reflections') +
+              sw('low_volumetric') +
+              more(
+                sw('low_bvh') +
+                  choose('lod_scale', [0, 60, 70, 80, 90, 100]) +
+                  (pro()
+                    ? sw('pro_highres', tr('Above 66% at 4K · restart')) +
+                      sw('pro_rt_half') +
+                      seg('pro_taa2u', [0, 1])
+                    : sw('base_highres', tr('Above 67% · incompatible with FG · restart'))),
+              ) +
+              btn('reset', tr('Restore defaults'), 'link'),
+          ) +
+          '</div>'
+        );
+      }
+      function frame() {
+        const c = draft();
+        const modesUI = [1, 3, 0, 2]
+          .map((i) =>
+            pick(
+              'write:config:fg_mode:' + i,
+              [10, 2, 1, 5][i],
+              modes[i],
+              [
+                tr('Prioritizes input response'),
+                tr('Smooths motion'),
+                tr('Requires 120 Hz'),
+                tr('Refines HUD edges'),
+              ][i],
+              '',
+              i === c.fg_mode,
+              i === 2 && (c.refresh_hz === 60 || (!c.refresh_hz && hz() === 60)),
+            ),
+          )
+          .join('');
+        return (
+          '<div class="grid">' +
+          box(
+            tr('Generation engine'),
+            fg() +
+              '<div class="pick flex"><span class="glyph">' +
+              icon(2) +
+              '</span><span>ViceTuner FG<small>' +
+              tr('Built in · 2× and 3×') +
+              '</small></span><strong class="ice">' +
+              tr('Selected') +
+              '</strong></div>' +
+              more(
+                '<div class="note">' +
+                  tr('Unavailable in this build. Game integration and console testing are pending.') +
+                  '</div>' +
+                  row(tr('Experimental target'), '30 → 60 FPS') +
+                  row(tr('Video'), '1080p SDR · 60 Hz') +
+                  btn('lab', tr('Enable Lossless'), '', 'disabled'),
+                'Lossless Scaling FG 4.0 · LAB',
+              ) +
+              row(tr('Output target'), c.fps + ' → ' + target(c) + ' FPS') +
+              fps(),
+          ) +
+          box(
+            tr('Generation mode'),
+            c.fg
+              ? modesUI +
+                  more(
+                    (c.fg_mode === 3 ? sw('fg_enhanced_hud') : '') +
+                      (c.fg_mode === 0 ? sw('atw') : '') +
+                      sw('reflex') +
+                      choose('fg_sharpness', [0, 20, 35, 50, 70, 85, 100]) +
+                      seg('fg_depth_fx', [0, 1, 2], tr('FG Sharpen requires sharpness above zero')) +
+                      (c.fg_depth_fx === 2 ? choose('fg_dof_focus', [20, 35, 50, 65, 80]) : ''),
+                  )
+              : '<p>' + tr('Enable frame generation to select a mode.') + '</p>',
+          ) +
+          '</div>'
+        );
+      }
+      function slider(k, label, min, max, step, path = 'sliders') {
+        const v = statusData[path][k];
+        const stepper = (d) =>
+          btn(
+            'step:' + k + ':' + d,
+            d > 0 ? '+' : '−',
+            '',
+            'aria-label="' + (d > 0 ? tr('Increase') : tr('Decrease')) + ' ' + label + '"',
+          );
+        return `<div class="row"><label for="slider-${k}">${label}</label><output class="ice" for="slider-${k}">${number(v, 2)}</output><div class="stepper">${stepper(-1)}<input id="slider-${k}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-key="${k}" data-path="${path}">${stepper(1)}</div></div>`;
+      }
+      function preview() {
+        const e = root.querySelector('.scenePreview svg');
+        if (!e) return;
+        const s = { ...statusData.sliders };
+        screenEl.querySelectorAll('[data-path=sliders]').forEach((x) => (s[x.dataset.key] = +x.value));
+        e.style.filter = `saturate(${s.saturation}) brightness(${Math.pow(2, s.exposure)}) sepia(${Math.abs(s.color_temp) * 0.5}) hue-rotate(${s.color_temp < 0 ? 170 : 0}deg)`;
+      }
+      function visuals() {
+        const s = statusData.sliders;
+        return (
+          '<div class="grid"><div class="stack">' +
+          box(
+            tr('Color and lighting'),
+            '<div class="scenePreview">' +
+              art +
+              '</div><small>' +
+              tr('Approximate color and exposure preview') +
+              '</small>' +
+              presetSelect() +
+              sw('weather_fix') +
+              btn('visualReset', tr('Restore original look'), 'link'),
+          ) +
+          box(
+            tr('Camera'),
+            slider('fov_scale', tr('Field of view'), 0.7, 1.4, 0.05, 'camera') +
+              seg('aspect_mode', [0, 1, 2], tr('Live'), 'camera', statusData.camera.aspect_mode) +
+              more(
+                ['sky_fix', 'quality_lock', 'lod_lock']
+                  .map((k) =>
+                    sw(
+                      k,
+                      k === 'lod_lock' ? tr('May cause stuttering while driving') : tr('Live'),
+                      'antidowngrade',
+                      statusData[k],
+                    ),
+                  )
+                  .join(''),
+              ) +
+              btn('cameraReset', tr('Reset camera and quality'), 'link'),
+          ) +
+          '</div>' +
+          box(
+            tr('Live picture settings'),
+            slider('saturation', tr('Saturation'), 0, 1.8, 0.05) +
+              slider('exposure', tr('Exposure'), -1.5, 1.5, 0.05) +
+              slider('color_temp', tr('Color temperature'), -1, 1, 0.05) +
+              slider('bloom', tr('Bloom'), 0, 2.5, 0.1) +
+              ['no_grain', 'no_vignette', 'no_ca', 'no_lens_dist']
+                .map((k) => sw(k, tr('Live'), 'sliders', s[k]))
+                .join(''),
+          ) +
+          '</div>'
+        );
+      }
+      function system() {
+        return (
+          '<div class="grid"><div class="stack">' +
+          box(
+            tr('Language'),
+            row(
+              languages[language],
+              languageSelect('systemLanguage'),
+              preference === 'auto' ? tr('Using browser language') : '',
+            ),
+          ) +
+          box(
+            tr('Telemetry'),
+            '<p id="sysBar"></p><div id="infoTxt" class="row"></div><canvas id="ftCvs" width="600" height="90" aria-label="' +
+              tr('Frame time history') +
+              '"></canvas><small>' +
+              tr('Frame time · guides at 16.7 / 25 / 33.3 ms') +
+              '</small>',
+          ) +
+          box(
+            tr('Diagnostics'),
+            '<div id="diagGrid">' + tr('Checking…') + '</div>' + btn('diag', tr('Refresh diagnostics'), 'link'),
+          ) +
+          '</div><div class="stack">' +
+          box(
+            'DualSense',
+            sw('shortcuts') +
+              '<p>' +
+              tr('Hold L1 + R1 with L2 and R2 released.') +
+              '</p>' +
+              row('↑', tr('Cycle FG modes')) +
+              row('↓', tr('30 FPS minigame mode')) +
+              row('← / →', tr('Cycle visual profiles')) +
+              row('R3', tr('Cycle render scales')),
+          ) +
+          box(
+            tr('Settings and support'),
+            '<div class="flex">' +
+              btn('copy', tr('Copy settings')) +
+              btn('import', tr('Import')) +
+              btn('report', tr('Copy report')) +
+              btn('download', tr('Download report')) +
+              btn('issue', tr('Report an issue on GitHub')) +
+              '</div>',
+          ) +
+          '</div></div>'
+        );
+      }
+      function drawFt() {
+        const cv = document.getElementById('ftCvs');
+        if (!cv) return;
+        const ctx = cv.getContext('2d'),
+          w = cv.width,
+          h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        [16.7, 25, 33.3].forEach((ms) => {
+          const y = h - (ms / 50) * h;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        });
+        if (ftHist.length < 2) return;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ftHist.forEach((ms, i) => {
+          const x = (i / (60 - 1)) * w,
+            y = h - (Math.min(50, Math.max(0, ms)) / 50) * h;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      function hkTxt(v) {
+        return v === 0
+          ? tr('Installed')
+          : v === 1
+            ? tr('Stock')
+            : v === -2
+              ? tr('Area busy')
+              : tr('Error') + ' (' + v + ')';
+      }
+      function hkCls(v) {
+        return v >= 0 ? 'd-ok' : v === -2 ? 'd-warn' : 'd-err';
+      }
+      async function loadDiag() {
+        try {
+          const d = await request('diagnostics?dry_run=1');
+          if (!d.attached) {
+            text('diagGrid', tr('Launch GTA VI to check the modules.'));
+            return;
+          }
+          const h = d.hooks || {};
+          const items = [
+            [tr('Check'), d.dry_ok ? 'OK' : tr('Mismatch'), d.dry_ok ? 'd-ok' : 'd-warn'],
+            [tr('Lighting'), hkTxt(h.timecycle), hkCls(h.timecycle)],
+            [tr('Field of view'), hkTxt(h.cam_fov), hkCls(h.cam_fov)],
+            [tr('Aspect ratio'), hkTxt(h.cam_aspect), hkCls(h.cam_aspect)],
+            [
+              'Frame Gen',
+              d.fg && d.fg.enabled
+                ? tr('Submissions') + ' ' + d.fg.flips + ' / ' + tr('Skips') + ' ' + d.fg.skips
+                : tr('Off'),
+              d.fg && d.fg.enabled ? 'd-ok' : '',
+            ],
+            [
+              tr('Compatibility'),
+              d.compat_flags ? '0x' + d.compat_flags.toString(16) : 'OK',
+              d.compat_flags ? 'd-warn' : 'd-ok',
+            ],
+          ];
+          if (!$('diagGrid')) return;
+          $('diagGrid').innerHTML = items
+            .map((x) => '<div class="d-item ' + x[2] + '">' + x[0] + '<b>' + x[1] + '</b></div>')
+            .join('');
+        } catch (e) {
+          text('diagGrid', tr('Diagnostics unavailable.'));
+        }
+      }
+      function cfgText() {
+        return Object.entries(state.config)
+          .map(([k, v]) => k + '=' + v)
+          .join('\n');
+      }
+      function copyText(txt, msg) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(txt).then(
+            () => toast(msg),
+            () => fallbackCopy(txt, msg),
+          );
+        } else fallbackCopy(txt, msg);
+      }
+      function fallbackCopy(txt, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          if (!document.execCommand('copy')) throw Error();
+          toast(msg);
+        } catch (e) {
+          toast(tr('Copy failed. Use the download option.'));
+        }
+        document.body.removeChild(ta);
+      }
+      async function buildReport() {
+        const [dg, lg] = await Promise.all([
+          fetch('/api/diagnostics?dry_run=1')
+            .then((r) => r.text())
+            .catch(() => '{}'),
+          fetch('/api/log')
+            .then((r) => r.text())
+            .catch(() => ''),
+        ]);
+        return (
+          'ViceTuner ' +
+          document.getElementById('ver').textContent +
+          ' Bug Report\nSystem: ' +
+          document.getElementById('sysBar').textContent +
+          '\n\n--- config.txt ---\n' +
+          cfgText() +
+          '\n\n--- diagnostics ---\n' +
+          dg +
+          '\n\n--- vicetuner.log (tail) ---\n' +
+          lg
+        );
+      }
+      const actions = {};
+      actions.report = async () => {
+        const rep = await buildReport();
+        copyText(rep, tr('Report copied'));
+      };
+      actions.download = async () => {
+        const rep = await buildReport();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([rep], { type: 'text/plain' }));
+        a.download = 'vicetuner-report.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        toast(tr('Downloading vicetuner-report.txt'));
+      };
+      actions.issue = async () => {
+        const rep = await buildReport();
+        const body =
+          rep.length > 5500
+            ? rep.slice(0, 5500) + '\n...(truncated — attach downloaded vicetuner-report.txt for full log)'
+            : rep;
+        window.open(
+          'https://github.com/HSgod/ViceTuner/issues/new?title=' +
+            encodeURIComponent('[Bug ' + document.getElementById('ver').textContent + '] ') +
+            '&body=' +
+            encodeURIComponent('Describe what happened:\n\n```text\n' + body + '\n```'),
+          '_blank',
+        );
+      };
+      actions.copy = () => copyText(cfgText(), tr('Settings copied'));
+      actions.diag = loadDiag;
+      actions.import = () => {
+        const raw = prompt(tr('Paste config.txt lines (key=value)'));
+        if (!raw) return;
+        const patch = {};
+        for (const line of raw.split(/\r?\n/)) {
+          const m = line.trim().match(/^([a-z0-9_]+)\s*=\s*(auto|\d+)\s*(?:#.*)?$/i);
+          if (!m || !Object.hasOwn(state.config, m[1])) continue;
+          const value = m[2].toLowerCase() === 'auto' && m[1] === 'refresh_hz' ? 0 : Number(m[2]);
+          if (Number.isInteger(value) && value <= 4294967295) patch[m[1]] = value;
+        }
+        if (Object.keys(patch).length) stage(patch);
+        else toast(tr('No valid settings'));
+      };
+      actions.save = () => {
+        try {
+          const data = Object.fromEntries(performanceKeys.map((k) => [k, state.config[k]]));
+          localStorage.setItem(profileKey(), JSON.stringify(data));
+          custom = data;
+          render();
+          toast(tr('Settings saved to My profile in this browser.'));
+        } catch {
+          toast(tr('Local storage unavailable.'));
+        }
+      };
+      actions.visualReset = () => send([['preset', { preset: 0 }]]);
+      actions.cameraReset = () =>
+        send([
+          ['camera', { fov_scale: 1, aspect_mode: 0 }],
+          ['antidowngrade', { sky_fix: 0, lod_lock: 0, quality_lock: 0 }],
+        ]);
+      actions.apply = () => send([['config', pending]], true);
+      actions.discard = () => {
+        pending = {};
+        render();
+      };
+
+      actions.reset = () =>
+        stage({
+          fps: 60,
+          fg: 0,
+          fg_mode: 1,
+          fg_enhanced_hud: 0,
+          fg_sharpness: 0,
+          fg_depth_fx: 0,
+          fg_dof_focus: 50,
+          reflex: 0,
+          atw: 1,
+          lfc: 0,
+          shortcuts: 1,
+          drs: 0,
+          refresh_hz: 0,
+          res_pct: 50,
+          output_res: 0,
+          weather_fix: 0,
+          auto_fps: 0,
+          low_shadows: 0,
+          low_reflections: 0,
+          low_volumetric: 0,
+          low_bvh: 0,
+          lod_scale: 0,
+          motion_blur: 1,
+          pro_highres: 0,
+          base_highres: 0,
+          pro_rt_half: 0,
+          pro_taa2u: 0,
+        });
+      function stage(patch) {
+        Object.assign(pending, patch);
+        for (const k in pending) if (pending[k] === state.config[k]) delete pending[k];
+        render();
+        if (!$('pending').hidden) $('pending').querySelector('details').open = true;
+        else toast(tr('Settings already selected.'));
+      }
+      function validate(c) {
+        if (c.res_pct > (pro() ? 66 : 67) && !(pro() ? c.pro_highres : c.base_highres))
+          return tr('Enable HighRes in advanced graphics settings before using this scale.');
+        if (!pro() && c.base_highres && c.fg) return tr('On base PS5, turn off HighRes or Frame Gen.');
+        return '';
+      }
+      function warnings() {
+        const j = statusData,
+          c = draft(),
+          notes = [];
+        if (!online) notes.push(tr('PS5 disconnected. Reconnecting…'));
+        if (j.fg_conflict) notes.push(tr('FG conflict. Disable other game patches and restart.'));
+        if (j.config.fg && j.game_attached && j.fg_reg_state & 128)
+          notes.push(tr('FG paused due to unsupported video format.'));
+        if (j.compat_warn)
+          notes.push(...j.compat_warn.split(/; (?=[a-z_]+(?:=| |>|$))/).map((w) => tr(warningLabels[w] || w)));
+        if (restartPid === j.pid && j.game_attached) notes.push(tr('Settings saved. Restart the game to finish.'));
+        if (c.fg && target(c) > (hz() || c.refresh_hz || 120))
+          notes.push(tr('FG target exceeds the refresh rate. Lower the FPS cap or switch modes.'));
+        if (c.res_pct > 90) notes.push(tr('Risk of running out of memory above 90%.'));
+        if (validate(c)) notes.push(validate(c));
+        text('warning', notes.join(' '));
+      }
+      function telemetry() {
+        const j = statusData,
+          c = j.config,
+          attached = online && j.game_attached;
+        const fps = attached ? j.live_fps : 0;
+        const generated =
+          attached && c.fg && !j.fg_conflict && j.fg_reg_state & 8 && !(j.fg_reg_state & 128) && generatedRate > 0;
+        const ms = attached && j.fg_avg_dt_us && generated ? j.fg_avg_dt_us / 1000 : fps ? 1000 / fps : 0;
+        const display = attached ? hz() + ' Hz' + (j.vrr_on === 1 ? ' · VRR' : '') : '—';
+        text(
+          'connection',
+          !online
+            ? tr('Disconnected')
+            : (pro() ? 'PS5 Pro' : 'PS5 Fat / Slim') +
+                ' · ' +
+                (attached ? tr('GTA VI connected') : tr('Waiting for GTA VI')),
+        );
+        text('ver', 'v' + j.version);
+        text('fps', fps ? Math.round(fps) : '—');
+        text(
+          'out',
+          fps && (!c.fg || generated)
+            ? Math.round(Math.min(hz(), fps * mult(c), fps + (generated ? generatedRate : 0)))
+            : '—',
+        );
+        text(
+          'runtime',
+          !attached
+            ? tr('Waiting for game')
+            : c.fg && !generated
+              ? generatedRate === null && j.fg_reg_state & 8
+                ? tr('Measuring FG')
+                : tr('FG inactive')
+              : mode(c),
+        );
+        text('ms', ms ? number(ms, 1) + ' ms' : '—');
+        text('temp', online && j.cpu_temp_c > 0 ? j.cpu_temp_c + ' °C' : '—');
+        text('display', display);
+        text(
+          'sysBar',
+          [
+            $('connection').textContent,
+            j.fw_str ? 'FW ' + j.fw_str : '',
+            j.title_id,
+            attached ? 'PID ' + j.pid : '',
+            display,
+            j.soc_temp_c > 0 ? 'SoC ' + j.soc_temp_c + ' °C' : '',
+            j.vrr_on === 0
+              ? tr('VRR off')
+              : j.vrr_min_hz
+                ? 'VRR ' + j.vrr_min_hz + '–' + j.vrr_max_hz + ' Hz'
+                : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        );
+        text(
+          'infoTxt',
+          attached
+            ? [
+                ms ? number(ms, 1) + ' ms' : '—',
+                generated ? mode(c) : tr('FG inactive'),
+                tr('Submissions') + ' ' + j.fg_flips,
+                tr('Skips') + ' ' + j.fg_skips,
+                j.drs_pct ? tr('Scale') + ' ' + j.drs_pct + '%' : '',
+                j.lfc_rate >= 0 ? 'LFC ' + j.lfc_rate + ' (' + j.lfc_changes + ')' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : tr('No telemetry'),
+        );
+        drawFt();
+        warnings();
+        return ms;
+      }
+      function restoreFocus(key) {
+        Array.from(root.querySelectorAll('[data-act],[data-key]'))
+          .find((el) => (el.dataset.act || el.dataset.key) === key)
+          ?.focus({ preventScroll: true });
+      }
+      function render() {
+        if (!statusData) return;
+        const focused = document.activeElement;
+        const previous = focused?.dataset.act || focused?.dataset.key;
+        const open = [...screenEl.querySelectorAll('details')].map((d) => d.open);
+        screenEl.innerHTML = [home, perf, frame, visuals, system][state.tab]();
+        screenEl.querySelectorAll('details').forEach((d, i) => (d.open = !!open[i]));
+        if (state.tab === 4) loadDiag();
+        const keys = Object.keys(pending),
+          wasOpen = $('pending').querySelector('details')?.open;
+        $('pending').hidden = !keys.length;
+        $('pending').innerHTML =
+          `<details ${wasOpen ? 'open' : ''}><summary>${tr('Pending changes')} (${keys.length})${keys.some(needsBoot) ? ' · ' + tr('Restart required') : ''}</summary>${keys.map((k) => row(tr(settingLabels[k]) || k, fmt(k, state.config[k]) + ' → ' + fmt(k, pending[k]))).join('')}</details><small>${validate(draft())}</small><div class="flex">${btn('discard', tr('Discard'))}${btn('apply', tr('Apply'), 'primary', validate(draft()) ? 'disabled' : '')}</div>`;
+        if (previous) restoreFocus(previous);
+        preview();
+        telemetry();
+      }
+      function setTab(i) {
+        state.tab = (i + tabs.length) % tabs.length;
+        renderNav();
+        screenEl.innerHTML = '';
+        render();
+        window.scrollTo(0, 0);
+      }
+      function renderNav() {
+        root.querySelector('nav').innerHTML = tabs
+          .map((n, j) =>
+            btn(
+              'tab:' + j,
+              icon(j) +
+                (j === 1
+                  ? '<span class="long">' + tr(n) + '</span><span class="short">' + tr('Tuning') + '</span>'
+                  : tr(n)),
+              '',
+              j === state.tab ? 'aria-current="page"' : '',
+            ),
+          )
+          .join('');
+      }
+      async function request(path, patch) {
+        const controller = new AbortController(),
+          timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const opts = { signal: controller.signal, cache: 'no-store' };
+          if (patch) Object.assign(opts, { method: 'POST', body: new URLSearchParams(patch).toString() });
+          const r = await fetch('/api/' + path, opts);
+          if (!r.ok) throw Error('HTTP ' + r.status);
+          const j = await r.json();
+          if (patch && !j.ok) throw Error(tr('Change rejected'));
+          return j;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      function ingest(j, force = false) {
+        if (!j.config || !j.sliders || !j.camera) throw Error('Dados incompletos');
+        const signature = (x) =>
+          JSON.stringify([
+            x.config,
+            x.sliders,
+            x.camera,
+            x.preset,
+            x.game_attached,
+            x.is_pro,
+            x.hz120,
+            x.vrr_on,
+            !!x.fg_reg_state,
+            x.lod_lock,
+            x.sky_fix,
+            x.quality_lock,
+          ]);
+        const redraw = force || !online || !statusData || signature(j) !== signature(statusData);
+        if (!statusData || j.pid !== statusData.pid) {
+          ftHist.length = 0;
+          restartPid = null;
+        }
+        const loadProfile = !statusData || j.is_pro !== statusData.is_pro;
+        sampleFrames(j);
+        statusData = j;
+        state.config = j.config;
+        online = true;
+        if (loadProfile) {
+          custom = null;
+          try {
+            const data = JSON.parse(localStorage.getItem(profileKey()));
+            if (data && performanceKeys.every((k) => Number.isInteger(data[k])))
+              custom = Object.fromEntries(performanceKeys.map((k) => [k, data[k]]));
+          } catch {}
+        }
+        for (const k in pending) if (pending[k] === j.config[k]) delete pending[k];
+        const ms = telemetry();
+        if (ms) {
+          ftHist.push(ms);
+          if (ftHist.length > 60) ftHist.shift();
+        }
+        if (redraw) render();
+      }
+      async function poll() {
+        if (polling || busy) return;
+        polling = true;
+        const id = revision;
+        try {
+          const j = await request('status');
+          if (id === revision) ingest(j);
+        } catch {
+          if (id === revision) {
+            online = false;
+            if (statusData) telemetry();
+            else {
+              text('connection', tr('Disconnected'));
+              text('warning', tr('Waiting for the ViceTuner server…'));
+            }
+          }
+        } finally {
+          polling = false;
+        }
+      }
+      // A read started before a write cannot overwrite the confirmed configuration.
+      async function send(operations, apply = false) {
+        if (busy || !online) {
+          toast(busy ? tr('Saving. Please wait.') : tr('PS5 disconnected.'));
+          render();
+          return;
+        }
+        const patch = operations[0][0] === 'config' ? operations[0][1] : null;
+        if (patch && validate({ ...state.config, ...patch })) {
+          stage(patch);
+          return;
+        }
+        const boot = patch && Object.keys(patch).some(needsBoot);
+        const focusKey = document.activeElement.dataset.key || document.activeElement.dataset.act;
+        busy = true;
+        revision++;
+        root.querySelector('main').inert = true;
+        let posted = false;
+        try {
+          for (const [path, data] of operations) await request(path, data);
+          posted = true;
+          if (boot && statusData.game_attached) restartPid = statusData.pid;
+          const j = await request('status');
+          if (apply && j.config) pending = {};
+          ingest(j, true);
+          toast(
+            patch && !matches(j.config, patch)
+              ? tr('The console adjusted the values. Check your settings.')
+              : boot
+                ? tr('Saved for the next launch.')
+                : tr('Change applied.'),
+          );
+        } catch (e) {
+          toast(
+            posted
+              ? tr('No confirmation from the console. Check the status.')
+              : tr('Failed to apply changes.') + ' ' + e.message,
+          );
+          render();
+        } finally {
+          busy = false;
+          root.querySelector('main').inert = false;
+          if (focusKey && document.activeElement === document.body) restoreFocus(focusKey);
+        }
+      }
+      function change(path, k, v) {
+        const patch = { [k]: v };
+        if (path === 'config') {
+          const c = { ...draft(), ...patch };
+          if ((k === 'fg' || k === 'fg_mode') && c.fg) {
+            const limit = c.refresh_hz || hz() || 120;
+            if (limit === 60 && c.fg_mode === 2) c.fg_mode = patch.fg_mode = 1;
+            if (target(c) > limit) patch.fps = limit === 60 ? 30 : 40;
+            if (Object.keys(patch).length > 1) {
+              stage(patch);
+              toast(tr('Review the {hz} Hz settings before applying.').replace('{hz}', limit));
+              return;
+            }
+          }
+          if (
+            !live.has(k) ||
+            Object.hasOwn(pending, k) ||
+            (['fg', 'fg_mode', 'fps', 'lfc'].includes(k) &&
+              ['fg', 'fg_mode', 'fps', 'lfc'].some((x) => Object.hasOwn(pending, x)))
+          )
+            return stage(patch);
+          if (k === 'fg' && v && statusData.game_attached && !statusData.fg_reg_state) return stage(patch);
+        }
+        send([[path, patch]]);
+      }
+      root.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-act]');
+        if (!el) return;
+        const [action, a, k, v] = el.dataset.act.split(':');
+        if (action === 'tab') {
+          setTab(+a);
+          root.querySelector('[aria-current]').focus({ preventScroll: true });
+        } else if (action === 'profile') stage(profiles()[+a][2]);
+        else if (action === 'step') {
+          const slider = $('slider-' + a);
+          slider.stepUp(+k);
+          slider.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (action === 'write') change(a, k, +v);
+        else actions[action]?.();
+      });
+      root.addEventListener('change', (e) => {
+        if (e.target.matches('select[data-language]')) {
+          preference = e.target.value;
+          let stored = true;
+          try {
+            localStorage.setItem(languageKey, preference);
+          } catch {
+            stored = false;
+          }
+          applyLanguage();
+          if (!stored) toast(tr('Local storage unavailable.'));
+          return;
+        }
+        const { key, path } = e.target.dataset;
+        if (key) change(path || (key === 'preset' ? 'preset' : 'config'), key, +e.target.value);
+      });
+      root.addEventListener('input', (e) => {
+        if (e.target.type === 'range') {
+          e.target.closest('.row').querySelector('output').textContent = number(+e.target.value, 2);
+          preview();
+        }
+      });
+      applyLanguage();
+      poll();
+      setInterval(poll, 1000);
+      document.addEventListener('keydown', (e) => {
+        if (e.target.matches('input,select')) return;
+        if (e.key === 'PageUp' || e.keyCode === 33) {
+          e.preventDefault();
+          setTab(state.tab - 1);
+        } else if (e.key === 'PageDown' || e.keyCode === 34) {
+          e.preventDefault();
+          setTab(state.tab + 1);
+        }
+      });
+      let gpPrevL = false,
+        gpPrevR = false;
+      setInterval(() => {
+        if (!navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        for (let i = 0; i < pads.length; i++) {
+          const p = pads[i];
+          if (!p || !p.buttons || p.buttons.length < 6) continue;
+          const l = !!p.buttons[4].pressed,
+            r = !!p.buttons[5].pressed;
+          if (l && !gpPrevL) setTab(state.tab - 1);
+          if (r && !gpPrevR) setTab(state.tab + 1);
+          gpPrevL = l;
+          gpPrevR = r;
+          break;
+        }
+      }, 80);
+    </script>
+  </body>
 </html>

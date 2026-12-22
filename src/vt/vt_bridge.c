@@ -516,7 +516,6 @@ static void on_config_save_cb(struct vt_state *st) {
     st->sky_fix              = st->cfg.sky_fix ? 1u : 0u;
     st->quality_lock         = st->cfg.quality_lock ? 1u : 0u;
     vt_build_shm(&st->shm, st->cfg.preset, &st->sliders, st->auto_lod);
-    vt_config_save(&st->cfg, VT_CONFIG_PATH);
     push_shm_to_game(st);
     apply_antidowngrade_to_game(st);
     push_fg_ctrl_to_game(st);
