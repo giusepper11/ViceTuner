@@ -39,6 +39,7 @@ async function test() {
       fg_depth_fx: 0,
       fg_dof_focus: 50,
       weather_fix: 0,
+      skip_intro: 0,
       shortcuts: 1,
     };
     const status = {
@@ -167,6 +168,13 @@ async function test() {
     await click('apply');
     await idle();
     assert.equal(config.res_pct, 55);
+    await tab(4);
+    await click('write:config:skip_intro:1');
+    assert.match(await page.innerText('#pending'), /Pular introdução/);
+    assert.equal(config.skip_intro, 0);
+    await click('apply');
+    await idle();
+    assert.equal(config.skip_intro, 1);
     assert.ok(await page.isHidden('#pending'));
     await tab(2);
     await click('write:config:fg_mode:3');
