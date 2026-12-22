@@ -37,22 +37,17 @@ jobs:
           echo "a9cc9929f21b2b2c5d5b309f3bab4997067c45281c0622cf4838b1aecba66fcb  /tmp/sdk.zip" | sha256sum -c -
           sudo unzip -q -d /opt /tmp/sdk.zip
 
-      - name: Run host unit & fault-injection tests
-        run: |
-          clang-18 -DHOST_TEST -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -Isrc/core -Isrc/fg -Isrc/vt \
-            src/tests/test_resolution.c src/core/build_profile.c src/core/ps5_sys.c src/vt/vt_config.c \
-            src/vt/vt_timecycle.c src/vt/vt_camera.c src/vt/vt_antidowngrade.c \
-            -lm -o /tmp/test_resolution
-          /tmp/test_resolution
-          clang-18 -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/lfc src/tests/test_lfc_sched.c -o /tmp/test_lfc_sched
-          /tmp/test_lfc_sched
-          clang-18 -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/fg src/tests/test_fg_sched.c -o /tmp/test_fg_sched
-          /tmp/test_fg_sched
-          clang-18 -DHOST_TEST -Wall -Wextra -Werror -Os -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -Isrc/core -Isrc/fg -Isrc/lfc -Isrc/vt \
-            src/tests/test_hardening.c src/core/build_profile.c src/core/heap_patch.c src/vt/vt_bridge.c src/vt/vt_config.c \
-            src/vt/vt_timecycle.c src/vt/vt_camera.c src/vt/vt_antidowngrade.c \
-            -lm -o /tmp/test_hardening
-          /tmp/test_hardening
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - name: Validate OpenSpec and run host tests
+        env:
+          CC: clang-18
+          OPENSPEC_TELEMETRY: '0'
+        run: npm run check
 
       - name: Build ELF payload
         env:
