@@ -7,3 +7,16 @@ src/vt_icon_data.h
 src/*.o
 src/*.bin
 src/*.elf
+
+# Keep local LSFG material out of version control
+/lsfg-private/
+Lossless.dll
+*.ngp
+ngp_private.h
+lab_ngp_*.h
+fgng-lsfg4-kit-*.tar.xz
+libopenframe42.a
+/src/lsfg/*.o
+/src/lsfg/*.a
+/tools/openframe/__pycache__/
+tools/openframe/ui/node_modules/
