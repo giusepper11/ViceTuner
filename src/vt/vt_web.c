@@ -356,7 +356,13 @@ static void handle_client(int cfd, struct vt_state *st) {
     }
 
     if (strcmp(method, "POST") == 0 && strcmp(path, "/api/config") == 0) {
-        parse_form_kv(body, config_kv_cb, &st->cfg);
+        struct vt_config next = st->cfg;
+        parse_form_kv(body, config_kv_cb, &next);
+        if (vt_config_save(&next, VT_CONFIG_PATH) != 0) {
+            send_response(cfd, "500 Internal Server Error", "application/json", "{\"ok\":false}", 12);
+            return;
+        }
+        st->cfg = next;
         if (st->on_config_save) st->on_config_save(st);
         send_response(cfd, "200 OK", "application/json", "{\"ok\":true}", 11);
         return;
