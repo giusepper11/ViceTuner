@@ -1,0 +1,8 @@
+schema: spec-driven
+skillsScope: project
+context: |
+  ViceTuner ships a PS5 ELF with an embedded web UI.
+  Host checks must run without the PS5 SDK or console access.
+rules:
+  tasks:
+    - Identify automated checks and any separate on-console verification.

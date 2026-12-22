@@ -7,3 +7,6 @@ src/vt_icon_data.h
 src/*.o
 src/*.bin
 src/*.elf
+
+# Local development tools
+/node_modules/

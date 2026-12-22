@@ -1,0 +1,17 @@
+{
+  "name": "vicetuner",
+  "private": true,
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "check": "npm run check:spec && npm run test:host",
+    "check:spec": "openspec validate --all --strict --no-interactive",
+    "test:host": "bash scripts/test-host.sh",
+    "test:ui": "node ui/test-ui.cjs"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.4.2",
+    "playwright-core": "1.66.1"
+  }
+}

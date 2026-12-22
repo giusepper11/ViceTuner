@@ -110,6 +110,19 @@ Unlocking the 30 FPS cap (especially combined with a lower `res_pct`) removes th
   * Ensure open ventilation and clean the heatsink/fan of dust.
   * Optionally raise `res_pct` (e.g. `55`–`60`) or lower `fps` to reduce sustained CPU load.
 
+## Development checks
+
+On Linux with Node.js 24, npm, Bash and Clang with sanitizer runtimes, run the same checks as CI without installing the PS5 SDK.
+
+```sh
+npm ci
+npm run check
+```
+
+This validates OpenSpec in strict mode and runs the four C host suites. For the separate browser test, run `npx playwright-core install chromium` once and then `npm run test:ui`, or use `CHROME=/path/to/chromium npm run test:ui` with an existing browser.
+
+See [AGENTS.md](AGENTS.md) for the OpenSpec workflow, Codex skills and individual test commands.
+
 ## Building from Source
 
 ### Docker (macOS / Linux / Windows)
