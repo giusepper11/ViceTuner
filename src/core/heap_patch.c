@@ -78,7 +78,7 @@ int write_main_pool(uint32_t pid, uint64_t base, uint64_t pool_new, const char *
 }
 
 /* Raise the transient render heap and shrink the main pool by the same amount.
- * Must run before GTAVI creates the heap (process frozen right after it appears).
+ * Must run before the game creates the heap (process frozen right after it appears).
  * Returns 1 if the heap is (now) large enough for g_res_w x g_res_h, 0 otherwise. */
 int apply_highres_heap(uint32_t pid, uint64_t base, uint32_t heap_pages, uint32_t fg_enabled) {
     const struct vt_build_profile *prof = vt_profile_get();

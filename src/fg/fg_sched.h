@@ -182,6 +182,12 @@ static inline uint32_t fg_sched_select_frame_us(uint32_t base_frame_us,
     return frame_us;
 }
 
+/* Spacing of adjacent Smooth flips, bounded by the 120 Hz scanout. */
+static inline uint32_t fg_sched_smooth_step_us(uint32_t frame_us, int triple) {
+    uint32_t step_us = triple ? frame_us / 3u : frame_us >> 1;
+    return step_us < 8333u ? 8333u : step_us;
+}
+
 /* Update Smooth 2x/3x pacing period from real GPU EOP readiness without
  * feeding pace_smooth_slot's own sleep duration back into a runaway ratchet:
  *   - When GPU was already finished on wakeup (eop_waited == 0), smoothly decay

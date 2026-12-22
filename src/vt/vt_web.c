@@ -253,7 +253,11 @@ static void handle_client(int cfd, struct vt_state *st) {
     }
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/api/status") == 0) {
-        char sl_json[512], cfg_json[768], cam_json[128], cwarn[256], out[3072];
+        char sl_json[512], cfg_json[832], cam_json[128], cwarn[256], out[4096];
+        const struct vt_fg_renderer_status *fgs = &st->fg_status;
+        /* A disconnected game or a dead session must never read as LSFG-capable */
+        const uint32_t fg_lsfg_available =
+            (st->game_attached && fgs->session != 0ull) ? fgs->available : 0u;
         vt_sliders_to_json(&st->sliders, sl_json, sizeof(sl_json));
         vt_config_to_json(&st->cfg, cfg_json, sizeof(cfg_json));
         vt_camera_to_json(&st->cam, cam_json, sizeof(cam_json));
@@ -265,6 +269,8 @@ static void handle_client(int cfd, struct vt_state *st) {
             "\"lod_lock\":%u,\"sky_fix\":%u,\"quality_lock\":%u,"
             "\"fg_flips\":%u,\"fg_skips\":%u,\"fg_avg_dt_us\":%u,"
             "\"fg_rate\":%u,\"fg_reg_state\":%u,"
+            "\"fg_engine_active\":%u,\"fg_session\":%llu,\"fg_session_state\":%u,"
+            "\"fg_pairs\":%u,\"fg_direct\":%u,\"fg_lsfg_available\":%u,\"fg_fallback\":\"%s\","
             "\"lfc_rate\":%d,\"lfc_changes\":%u,"
             "\"cpu_temp_c\":%d,\"soc_temp_c\":%d,\"is_pro\":%d,"
             "\"fw_str\":\"%x.%02x\",\"hz120\":%d,\"vrr_on\":%d,\"vrr_min_hz\":%u,\"vrr_max_hz\":%u,\"fg_conflict\":%d,"
@@ -276,6 +282,8 @@ static void handle_client(int cfd, struct vt_state *st) {
             st->shm.count, st->lod_lock, st->sky_fix, st->quality_lock,
             st->fg_flips, st->fg_skips, st->fg_avg_dt_us,
             st->fg_rate, st->fg_reg_state,
+            fgs->effective, (unsigned long long)fgs->session, fgs->session_state,
+            fgs->pairs, fgs->direct, fg_lsfg_available, fgs->fallback,
             st->lfc_rate, st->lfc_changes,
             st->cpu_temp_c, st->soc_temp_c, st->is_pro,
             st->fw_ver >> 24, (st->fw_ver >> 16) & 0xffu,

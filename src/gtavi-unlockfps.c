@@ -1,11 +1,10 @@
-/* gtavi-unlockfps.c -- runtime FPS unlocker, resolution scaler & performance
- * patcher for Grand Theft Auto VI (PPSA01547 / PPSA29660 / PPSA38500) on a
- * jailbroken PS5 / PS5 Pro.
+/* ViceTuner runtime FPS unlocker, resolution scaler and performance tuner
+ * for jailbroken PS5 and PS5 Pro consoles.
  *
  * What this payload does:
  *   - loads settings from /data/vicetuner/config.txt (defaults: fps=60,
  *     res_pct=50 [1920x1080 internal on 4K], refresh_hz=auto),
- *   - watches eboot.bin processes strictly for supported GTAVI Title IDs
+ *   - watches eboot.bin processes strictly for supported title IDs
  *     without touching memory of any other app or system process,
  *   - resolves eboot.bin's ASLR base address and verifies 64 bytes of context
  *     around every patch site before writing anything,
@@ -50,6 +49,9 @@
 #include <sys/syscall.h>
 #include "lfc_host.h"
 #include "vt_bridge.h"
+#include "lsfg/title/glue.h"
+#include "lsfg/title/drill.h"
+#include <pthread.h>
 #include <ps5/kernel.h>
 extern int vt_bridge_pause120_active(void);
 #else
@@ -73,7 +75,7 @@ static inline int vt_bridge_pause120_active(void) { return 0; }
 #define POLL_USEC       100000u /* 100 ms: gentle polling when no boot freeze is needed */
 #define EARLY_POLL_USEC 50000u  /* 50 ms: catches sceVideoOutOpen / ApplySettings gently */
 #define FAST_POLL_USEC  1000u   /* 1 ms: only for pro_highres / base_highres heap init */
-#define IDLE_POLL_USEC  500000u /* 500 ms: daemon sleep while GTAVI is already patched */
+#define IDLE_POLL_USEC  500000u /* 500 ms: daemon sleep while the game is patched */
 #define WAIT_TIMEOUT_MS 600000ul /* 10 min one-shot wait timeout */
 #define LIST_TRIES    5u
 #define RESOLVE_TRIES 60u     /* 60 * 100 ms = 6 s for eboot mapping */
@@ -84,6 +86,7 @@ static inline int vt_bridge_pause120_active(void) { return 0; }
 enum {
     EXIT_OK = 0,
     EXIT_ALREADY_RUNNING = 1,
+    EXIT_LOCK_FAILED = 2,
     EXIT_NO_GAME = 3,
     EXIT_NO_TARGET = 5,
     EXIT_WRITE_FAIL = 7,
@@ -250,7 +253,7 @@ static int aob_relocate_site(uint32_t pid, uint64_t base, struct patch_site *s) 
     return 0;
 }
 
-/* Returns: 1 = matches GTAVI (clean or already patched), 0 = mismatch,
+/* Returns: 1 = matches the build profile (clean or already patched), 0 = mismatch,
  * -1 = memory not ready yet. */
 static int verify_gtavi_process(uint32_t pid, struct patch_site sites[2],
                                 uint64_t *out_base) {
@@ -337,7 +340,7 @@ static void update_live_globals(uint32_t pid, uint64_t base) {
     uint8_t buf[4];
     uint8_t floor_buf[4];
 
-    /* Set fwTimer min/target frame floor to 1/3000s (0x39aec33e, native RAGE value) */
+    /* Set fwTimer min/target frame floor to 1/3000s (0x39aec33e, native timer value) */
     {
         uint8_t orig_min[4];
         int have_orig = (proc_read(pid, base + prof->g_min_frame_sec_rva, orig_min, 4) == 0);
@@ -649,7 +652,7 @@ static void compute_resolution(void) {
             h2 = (uint32_t)fh;
             if ((w2 & 3u) || h2 != (uint32_t)h)
                 continue;
-            /* When output_res=1080 is used on a 4K display, GTA VI may still scale from
+            /* When output_res=1080 is used on a 4K display, the game may still scale from
              * 3840x2160 internally — require mod-4 at 4K too to prevent RT fireflies. */
             if (g_cfg.output_res == 1080 &&
                 (((uint32_t)(3840.0f * s) & 3u) || ((uint32_t)(2160.0f * s) & 3u)))
@@ -955,6 +958,172 @@ static uint32_t g_active_pid = 0;
 static uint64_t g_active_base = 0;
 
 #ifndef HOST_TEST
+static int g_bridge_attached;
+
+static int fgt_read(void *ud, uint32_t pid, uint64_t va, void *dst, size_t n) {
+    (void)ud;
+    return n > UINT32_MAX ? -1 : proc_read(pid, va, dst, (uint32_t)n);
+}
+
+static void fgt_log(void *ud, const char *lvl, const char *msg) {
+    (void)ud;
+    logmsg(lvl, "%s", msg);
+}
+
+extern uint64_t sceKernelGetTscFrequency(void);
+extern int64_t sceKernelGetDirectMemorySize(void);
+extern int sceKernelAllocateDirectMemory(int64_t, int64_t, size_t, size_t, int, int64_t *);
+extern int sceKernelMapDirectMemory(void **, size_t, int, int, int64_t, size_t);
+extern int sceKernelReleaseDirectMemory(int64_t, size_t);
+extern int sceKernelMunmap(void *, size_t);
+
+static struct {
+    uint32_t pid, hz, res_pct, session;
+    uint64_t base, ctx;
+    const struct vt_build_profile *profile;
+    FILE *pack, *report;
+    struct vt_drill drill;
+} w3;
+static unsigned w3_session, w3_busy, w3_started, w3_hz;
+
+static int drill_ctx(void *ud, struct fg_rt_ctx *ctx) {
+    if (w3.session != __atomic_load_n(&w3_session, __ATOMIC_ACQUIRE))
+        return -1;
+    return fgt_read(ud, w3.pid, w3.ctx, ctx, sizeof *ctx);
+}
+
+static int drill_pool(void *ud, uint64_t *used, uint64_t *cap) {
+    /* The ten patched immediates describe the main pool limit. The live
+     * init_fg_dmem allocation consumes the FG carve-out even if mapping failed. */
+    uint64_t pool = 0;
+    struct fg_rt_ctx ctx;
+    for (unsigned i = 0; i < 10; ++i) {
+        uint64_t value;
+        if (fgt_read(ud, w3.pid, w3.base + w3.profile->pool_rvas[i], &value, sizeof value) ||
+            !value || value > POOL_STOCK || (i && value != pool))
+            return -1;
+        pool = value;
+    }
+    if (drill_ctx(ud, &ctx)) return -1;
+    *cap = POOL_STOCK - pool;
+    *used = ((ctx.reg_state & 6u) || ctx.fg_buf_va) ? VT_DRILL_CAP : 0;
+    return 0;
+}
+
+static int drill_alloc(void *ud, size_t n, int64_t *phys) {
+    (void)ud;
+    int64_t limit = sceKernelGetDirectMemorySize();
+    return limit < (int64_t)n ? -1 : sceKernelAllocateDirectMemory(0, limit, n, 0x4000, 3, phys);
+}
+static int drill_map(void *ud, int64_t phys, size_t n, void **va) {
+    (void)ud;
+    return sceKernelMapDirectMemory(va, n, 3, 0, phys, 0x4000);
+}
+static int drill_unmap(void *ud, void *va, size_t n) {
+    (void)ud;
+    return sceKernelMunmap(va, n);
+}
+static int drill_release(void *ud, int64_t phys, size_t n) {
+    (void)ud;
+    return sceKernelReleaseDirectMemory(phys, n);
+}
+static uint64_t drill_now(void *ud) {
+    (void)ud;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+}
+static int drill_open(void *ud, const char *path) {
+    (void)ud;
+    w3.pack = fopen(path, "rb");
+    return w3.pack ? 0 : -1;
+}
+static int drill_read(void *ud, void *dst, size_t n) {
+    (void)ud;
+    size_t got = fread(dst, 1, n, w3.pack);
+    return ferror(w3.pack) ? -1 : (int)got;
+}
+static int drill_close(void *ud) {
+    (void)ud;
+    return fclose(w3.pack);
+}
+static int drill_report(void *ud, const char *line) {
+    (void)ud;
+    return !w3.report || fprintf(w3.report, "%s\n", line) < 0 || fflush(w3.report);
+}
+
+static void *drill_worker(void *arg) {
+    (void)arg;
+    const struct vt_drill_io io = {
+        .pid = w3.pid, .tsc_khz = sceKernelGetTscFrequency() / 1000,
+        .refresh_hz = w3.hz, .res_pct = w3.res_pct, .path = VT_PACK_PATH,
+        .read_ctx = drill_ctx, .read_mem = fgt_read, .pool_use = drill_pool,
+        .now = drill_now, .log = fgt_log, .report = drill_report,
+        .open = drill_open, .read = drill_read, .close = drill_close,
+        .verify_pack = vt_drill_verify_pack, .alloc = drill_alloc, .map = drill_map,
+        .unmap = drill_unmap, .release = drill_release
+    };
+    /* Fixed one-second warmup after the bridge observes flip 601. */
+    sleep(1);
+    if (w3.session == __atomic_load_n(&w3_session, __ATOMIC_ACQUIRE)) {
+        mkdir("/data/openframe", 0755);
+        w3.report = fopen("/data/openframe/w3-drill.txt", "w");
+        while (!vt_drill_step(&w3.drill, &io)) usleep(1000);
+        if (w3.report && fclose(w3.report)) {
+            w3.drill.vt_fgt_drill_failed = 1;
+            logmsg("ERROR", "w3: report close failed");
+        }
+    }
+    __atomic_store_n(&w3_busy, 0, __ATOMIC_RELEASE);
+    return NULL;
+}
+
+static int bridge_read(void *ud, uint32_t pid, uint64_t va, void *dst, size_t n) {
+    int rc = fgt_read(ud, pid, va, dst, n);
+    if (rc || n != sizeof(struct fg_rt_ctx) || w3_started || !w3_hz) return rc;
+    const struct fg_rt_ctx *ctx = dst;
+    /* fg_flip_cnt (+0xb8) is the paced-flip counter the runtime advances
+     * every frame; +0x00 flip_count stays zero on hardware because the
+     * game's own submits bypass the SubmitFlip GOT hook once the runtime
+     * presents via direct fn_submit_flip calls (measured, W3 console pass). */
+    if (!(ctx->reg_state & 1u) || ctx->fg_flip_cnt <= 600 ||
+        __atomic_load_n(&w3_busy, __ATOMIC_ACQUIRE) || w3.drill.owned) return rc;
+
+    w3_started = 1;
+    w3.pid = pid;
+    w3.ctx = va;
+    w3.base = g_active_base;
+    w3.profile = vt_profile_get();
+    w3.hz = w3_hz;
+    w3.res_pct = vt_bridge_config()->res_pct;
+    w3.session = __atomic_load_n(&w3_session, __ATOMIC_ACQUIRE);
+    w3.drill = (struct vt_drill){0};
+    __atomic_store_n(&w3_busy, 1, __ATOMIC_RELEASE);
+    pthread_t thread;
+    pthread_attr_t attr;
+    int err = pthread_attr_init(&attr);
+    if (!err) {
+        err = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        if (!err) err = pthread_attr_setstacksize(&attr, 256 * 1024);
+        if (!err) err = pthread_create(&thread, &attr, drill_worker, NULL);
+        pthread_attr_destroy(&attr);
+    }
+    if (err) {
+        w3.drill.vt_fgt_drill_failed = 1;
+        __atomic_store_n(&w3_busy, 0, __ATOMIC_RELEASE);
+        logmsg("ERROR", "w3: worker rc=%d", err);
+    }
+    return rc;
+}
+
+static void poll_game_bridge(void) {
+    static const struct vt_fgt_io io = {.read_mem = bridge_read, .log = fgt_log};
+    if (g_bridge_attached)
+        vt_fgt_glue_tick(&io, g_active_pid, g_active_base, vt_profile_get(),
+                         vt_bridge_config()->fg_engine);
+    vt_bridge_poll(50);
+}
+
 static int g_lfc_ready = 0;      /* VRR LFC may go into the running game (see start_lfc) */
 
 static void sync_from_vt_config(const struct vt_config *c) {
@@ -1002,7 +1171,7 @@ static void start_lfc(uint32_t pid, uint64_t base, int hz_active, int already_op
     /* On a fresh boot, let other payloads write their .text caves first so the
      * cave scan sees them. */
     while (!already_open && elapsed_ms() < until && kill((pid_t)pid, 0) == 0) {
-        vt_bridge_poll(50);
+        poll_game_bridge();
         usleep(EARLY_POLL_USEC);
     }
     if (kill((pid_t)pid, 0) != 0)
@@ -1158,7 +1327,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         b->fps[1].rva = fps_rva1;
     }
     const struct vt_build_profile *prof = vt_profile_get();
-    logmsg("OK", "GTAVI verified: %s pid %u base 0x%llx (profile: %s)", titleid, pid,
+    logmsg("OK", "Game verified: %s pid %u base 0x%llx (profile: %s)", titleid, pid,
            (unsigned long long)base, prof->name);
     int rw_scratch_ok = verify_rw_scratch_page(pid, base, prof->vt_tc_shm_rva, 0x1000u);
 
@@ -1176,7 +1345,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
                 build_patches(b);
                 b->fps[0].rva = fps_rva0;
                 b->fps[1].rva = fps_rva1;
-                notify("high-res heap not applied; using %ux%u. Start GTAVI after this payload.",
+                notify("high-res heap not applied; using %ux%u. Start the game after this payload.",
                        g_res_w, g_res_h);
             }
         } else if (g_cfg.base_highres) {
@@ -1278,7 +1447,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         apply_site_group(pid, base, b->motion_blur, 2, "motion_blur", &mb_alr);
 
     if (!apply_site_group(pid, base, b->fps, 2, "fps_unlock", &fps_alr)) {
-        notify("write failed. Restart GTAVI and check %s", LOG_PATH);
+        notify("write failed. Restart the game and check %s", LOG_PATH);
         return EXIT_WRITE_FAIL;
     }
 
@@ -1311,7 +1480,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
             force120_alr = 1;
             logmsg("INFO", "force120hz: already negotiated 60 Hz fallback for this session");
         } else if (already_open && cur_us != 0) {
-            logmsg("WARN", "force120hz: GTAVI already open; start GTAVI after this payload for 120 Hz");
+            logmsg("WARN", "force120hz: game already open; start it after this payload for 120 Hz");
         } else {
             force120_hooked = install_force120hz(pid, base, frozen, &force120_alr);
         }
@@ -1323,7 +1492,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         } else if (!rw_scratch_ok) {
             logmsg("WARN", "fg_rt: scratch 0x%x not writable; skipping FrameGen", prof->fg_rt_ctx_rva);
         } else if (already_open && cur_us != 0 && !fg_runtime_cave_va(pid, base)) {
-            logmsg("WARN", "fg_rt: GTAVI already open; start GTAVI after this payload for FrameGen");
+            logmsg("WARN", "fg_rt: game already open; start it after this payload for FrameGen");
         } else {
             fg_probe_hooked = install_fg_runtime(pid, base, frozen, &fg_probe_alr, g_cfg.output_res);
         }
@@ -1339,9 +1508,10 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
 #ifndef HOST_TEST
     g_active_pid = pid;
     g_active_base = base;
-    if (rw_scratch_ok)
+    if (rw_scratch_ok) {
         vt_bridge_attach(pid, base);
-    else
+        g_bridge_attached = 1;
+    } else
         logmsg("WARN", "vt: skipping Timecycle/RW hooks (scratch 0x%x not writable)", prof->vt_tc_shm_rva);
 #endif
     logmsg("OK", "boot patches applied in %lu ms", elapsed_ms() - found_ms);
@@ -1375,6 +1545,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
 
     format_opt_flags(flags, sizeof(flags), hz_active, fg_probe_hooked || fg_probe_alr);
 #ifndef HOST_TEST
+    w3_hz = hz_active ? 120 : 60;
     vt_bridge_set_compat(hz_active,
         (g_cfg.fg && prof->has_fg_runtime && rw_scratch_ok && !(fg_probe_hooked || fg_probe_alr)) ? 1 : 0,
         titleid);
@@ -1424,7 +1595,7 @@ int main(void) {
     unsigned skipped_n = 0, proc_n = 0, i;
     uint32_t patched_pid = 0, failed_pid = 0;
     unsigned poll = 0, fail_tries = 0;
-    int first_session = 1, replaced = 0;
+    int first_session = 1;
 
     ps5_sys_init_clock();
     signal(SIGPIPE, SIG_IGN);
@@ -1432,13 +1603,15 @@ int main(void) {
     syscall(SYS_thr_set_name, -1, PROC_NAME);
 #endif
 
-    if (lock_instance(PROC_NAME, LOCK_PORT, &replaced)) {
-        notify("already running, this copy exits");
-        return EXIT_ALREADY_RUNNING;
+    enum instance_result instance = ps5_start_instance(LOG_DIR, LOCK_PORT);
+    if (instance == INSTANCE_BUSY) {
+        notify("lock port in use, this copy exits");
+        return finish(EXIT_ALREADY_RUNNING);
     }
-    ps5_log_open(LOG_DIR, LOG_PATH);
-    if (replaced)
-        logmsg("INFO", "replaced previous daemon instance");
+    if (instance != INSTANCE_OK) {
+        notify("startup lock failed, this copy exits");
+        return finish(EXIT_LOCK_FAILED);
+    }
 #ifndef HOST_TEST
     {
         struct vt_bridge_io vio = {
@@ -1475,24 +1648,28 @@ int main(void) {
         uint32_t pid = 0;
         char titleid[16] = "?";
 
-        /* While an already-patched GTAVI session is alive, avoid enumerating all
+        /* While a patched game session is alive, avoid enumerating all
          * processes via sysctl on every tick: a single kill(pid, 0) liveness check
          * is O(1) and keeps background CPU overhead near zero. */
         if (patched_pid) {
             if (kill((pid_t)patched_pid, 0) == 0) {
 #ifndef HOST_TEST
-                vt_bridge_poll(50);
+                poll_game_bridge();
 #else
                 usleep(IDLE_POLL_USEC);
 #endif
                 continue;
             }
-            logmsg("INFO", "GTAVI pid %u exited, waiting for next launch", patched_pid);
+            logmsg("INFO", "Game pid %u exited, waiting for next launch", patched_pid);
             patched_pid = 0;
             g_active_pid = 0;
             g_active_base = 0;
 #ifndef HOST_TEST
             g_lfc_ready = 0;
+            g_bridge_attached = 0;
+            __atomic_add_fetch(&w3_session, 1, __ATOMIC_RELEASE);
+            w3_started = w3_hz = 0;
+            vt_fgt_glue_detach();
             vt_bridge_detach();
 #endif
             skipped_n = 0;
@@ -1533,7 +1710,7 @@ int main(void) {
             }
             /* Always rebuild boot patches from latest g_cfg (covers Web UI edits before first launch) */
             build_patches(&patches);
-            /* Freeze GTAVI before boot-time heap/settings init; always resumed below. */
+            /* Freeze the game before boot-time heap/settings init; always resumed below. */
             freeze_req = need_early_freeze();
 #ifndef HOST_TEST
             /* On backported firmware (< 12.00, e.g. 10.01 with ShadowMount/kstuff),
@@ -1548,7 +1725,7 @@ int main(void) {
                 frozen = 1;
 #endif
             if (freeze_req)
-                logmsg(frozen ? "OK" : "WARN", "GTAVI pid %u %s", pid,
+                logmsg(frozen ? "OK" : "WARN", "Game pid %u %s", pid,
                        frozen ? "frozen for early boot patches" : "could not be frozen");
             int sess_rc = patch_gtavi_session(pid, titleid, first_session && poll == 0, &frozen, &patches);
 #ifndef HOST_TEST
@@ -1568,11 +1745,11 @@ int main(void) {
                     fail_tries++;
                 }
                 if (fail_tries >= 3u) {
-                    logmsg("WARN", "GTAVI pid %u failed patching %u times; giving up until next launch",
+                    logmsg("WARN", "Game pid %u failed patching %u times; giving up until next launch",
                            pid, fail_tries);
                     patched_pid = pid;
                 } else {
-                    logmsg("WARN", "GTAVI pid %u patch attempt %u/3 failed (rc=%d); retrying",
+                    logmsg("WARN", "Game pid %u patch attempt %u/3 failed (rc=%d); retrying",
                            pid, fail_tries, sess_rc);
                 }
             }

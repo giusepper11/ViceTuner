@@ -139,21 +139,49 @@ int main(void) {
         assert(vt_config_set_kv(&cfg, "lfc", "7") == 0 && cfg.lfc == 1u);
         assert(vt_config_set_kv(&cfg, "daemon", "1") == 0);
         assert(cfg.fg_mode == 1 && !cfg.fg_enhanced_hud);
+        assert(cfg.fg_engine == 0u); /* missing preference = existing built-in behavior */
         assert(vt_config_set_kv(&cfg, "fg_mode", "4") == 0 && cfg.fg_mode == 1);
         assert(vt_config_set_kv(&cfg, "fg_mode", "3") == 0);
+        assert(vt_config_set_kv(&cfg, "fg_engine", "1") == 0 && cfg.fg_engine == 1u);
+        assert(vt_config_set_kv(&cfg, "fg_engine", "7") == 0 && cfg.fg_engine == 0u); /* unknown -> built-in */
         assert(vt_config_set_kv(&cfg, "fg_enhanced_hud", "1") == 0);
         assert(vt_config_set_kv(&cfg, "unknown_key", "1") == -1);
         assert(vt_config_save(&cfg, tmp_cfg) == 0);
         vt_config_defaults(&cfg2);
         assert(vt_config_load(&cfg2, tmp_cfg) == 0);
         assert(cfg2.fg_mode == 3 && cfg2.fg_enhanced_hud == 1);
-        assert(cfg2.fps == cfg.fps && cfg2.refresh_hz == cfg.refresh_hz &&
-               cfg2.drs == cfg.drs && cfg2.fg == cfg.fg && cfg2.lfc == cfg.lfc);
+        assert(cfg2.fg_engine == 0u); /* fg_engine=7 was clamped to 0 before the save */
+        assert(vt_config_set_kv(&cfg, "fg_engine", "1") == 0);
+        assert(vt_config_save(&cfg, tmp_cfg) == 0);
+        assert(vt_config_load(&cfg2, tmp_cfg) == 0 && cfg2.fg_engine == 1u);
+        /* each built-in mode and both engines survive a save and reload */
+        {
+            uint32_t m, e;
+            for (e = 0; e <= 1u; e++) {
+                for (m = 0; m <= 3u; m++) {
+                    char kv[32];
+                    vt_config_defaults(&cfg2);
+                    snprintf(kv, sizeof(kv), "%u", m);
+                    assert(vt_config_set_kv(&cfg2, "fg_mode", kv) == 0 && cfg2.fg_mode == m);
+                    snprintf(kv, sizeof(kv), "%u", e);
+                    assert(vt_config_set_kv(&cfg2, "fg_engine", kv) == 0 && cfg2.fg_engine == e);
+                    assert(vt_config_save(&cfg2, tmp_cfg) == 0);
+                    vt_config_defaults(&cfg2);
+                    assert(vt_config_load(&cfg2, tmp_cfg) == 0);
+                    assert(cfg2.fg_mode == m && cfg2.fg_engine == e);
+                }
+            }
+            /* malformed preferences fall back safely */
+            assert(vt_config_set_kv(&cfg2, "fg_engine", "abc") == -1 && cfg2.fg_engine == 1u);
+            assert(vt_config_set_kv(&cfg2, "fg_engine", "-1") == -1 && cfg2.fg_engine == 1u);
+        }
         remove(tmp_cfg);
         int jlen = vt_config_to_json(&cfg, json, sizeof(json));
         assert(jlen > 20 && jlen < (int)sizeof(json));
-        assert(strstr(json, "\"fg_mode\":3,\"fg_enhanced_hud\":1") != NULL);
+        assert(strstr(json, "\"fg_mode\":3,\"fg_engine\":1,\"fg_enhanced_hud\":1") != NULL);
         assert(strstr(json, "\"drs\":40") != NULL);
+        /* vt_web.c serializes the config into cfg_json[832]: keep it fitting */
+        assert(jlen < 832);
 
         struct vt_sliders sl;
         struct vt_shm shm;

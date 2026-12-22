@@ -7,7 +7,7 @@
 
 /* Safety margin (bytes) kept between private PRX code and injected blob tail,
  * and Pass 2 eboot .text cave upper bound (strictly below VT_TC_CAVE_RVA and
- * VI-Patch caves at 0x08f6b3b1..0x08f6c000). */
+ * other reserved regions at 0x08f6b3b1..0x08f6c000). */
 #define FG_PRX_TAIL_GUARD  16u
 #define FG_PASS2_END_RVA   0x08f6b3b0u
 
@@ -18,7 +18,7 @@ void hook_fg_rt_upscalers(uint32_t pid, uint64_t base);
 int  try_hook_pad_shortcut(uint32_t pid, uint64_t base);
 void wait_and_dump_fg_runtime(uint32_t pid, uint64_t base, uint32_t weather_fix);
 
-/* Shared with the LFC runtime (lfc/lfc_host.c, gtavi-unlockfps.c): a free 64-bit
+/* Shared by the Frame Generation and LFC installers: a free 64-bit
  * PF_X cave (preferring a game-private app0 PRX .text tail, falling back to
  * eboot.bin's .text tail), its FG_RT_BASE_MAGIC relocation, and whether the
  * FrameGen runtime is already in the game. */

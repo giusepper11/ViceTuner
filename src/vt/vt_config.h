@@ -32,6 +32,7 @@ struct vt_config {
     uint32_t weather_fix;     /* 0=off, 1=Dynamic Weather (All 181 Cycles, zero code cave) */
     uint32_t fg;              /* 0 = off, 1 = FrameGen (2, v2.0.0's VRR LFC, is read as lfc=1) */
     uint32_t fg_mode;         /* 0 = Low-Latency 2x, 1 = Smooth 2x, 2 = Smooth 3x, 3 = MOTION 2x */
+    uint32_t fg_engine;       /* 0 = built-in (fg_mode selects), 1 = LSFG 4.0 X2 (cooperating renderer) */
     uint32_t fg_enhanced_hud; /* opt-in, MOTION only */
     uint32_t fg_sharpness;    /* 0..100: Native PS5 GPU RCAS sharpening on generated frames */
     uint32_t fg_depth_fx;     /* 0 = off, 1 = foreground-only RCAS, 2 = depth-aware Photo DoF */
@@ -68,6 +69,27 @@ struct vt_config {
     float    sl_color_temp;
     float    sl_shadow_dist;
     float    sl_lod_mult;
+};
+
+/* Renderer-reported FrameGen engine session snapshot for cooperating builds.
+ * The saved fg_engine preference is only a request; this snapshot is the
+ * renderer's acknowledgement of what actually runs. cfg must never be
+ * derived from it, and a settings change alone cannot mark LSFG active.
+ * A zero session means no live session; availability then reads as 0. */
+#define VT_FG_SESSION_OFF      0u
+#define VT_FG_SESSION_STARTING 1u
+#define VT_FG_SESSION_ACTIVE   2u
+#define VT_FG_SESSION_DIRECT   3u /* real frames only (fallback or not yet seeded) */
+#define VT_FG_SESSION_DRAINING 4u
+
+struct vt_fg_renderer_status {
+    uint64_t session;       /* nonzero = live renderer session ID */
+    uint32_t available;     /* the running renderer can host LSFG 4.0 X2 */
+    uint32_t effective;     /* acknowledged engine: 0 = built-in, 1 = LSFG */
+    uint32_t session_state; /* VT_FG_SESSION_* */
+    uint32_t pairs;         /* confirmed LSFG pairs, this session only */
+    uint32_t direct;        /* direct real-only frames, this session only */
+    char     fallback[48];  /* direct-fallback reason, empty = none */
 };
 
 /* Declarative Feature Compatibility Layer bitmask flags */

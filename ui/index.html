@@ -850,25 +850,6 @@
           es: 'Ajusta los bordes del HUD',
           pl: 'Poprawia krawędzie HUD',
         },
-        'Generation engine': {
-          pt: 'Motor de geração',
-          es: 'Motor de generación',
-          pl: 'Silnik generowania klatek',
-        },
-        'Built in · 2× and 3×': {
-          pt: 'Integrado · 2× e 3×',
-          es: 'Integrado · 2× y 3×',
-          pl: 'Wbudowany · 2× i 3×',
-        },
-        Selected: { pt: 'Selecionado', es: 'Seleccionado', pl: 'Wybrano' },
-        'Unavailable in this build. Game integration and console testing are pending.': {
-          pt: 'Indisponível neste payload. A integração com o jogo e os testes no console estão pendentes.',
-          es: 'No disponible en esta versión. Faltan la integración con el juego y las pruebas en consola.',
-          pl: 'Niedostępne w tej wersji. Trwa oczekiwanie na integrację z grą i testy na konsoli.',
-        },
-        'Experimental target': { pt: 'Meta experimental', es: 'Objetivo experimental', pl: 'Cel eksperymentalny' },
-        Video: { pt: 'Vídeo', es: 'Vídeo', pl: 'Wideo' },
-        'Enable Lossless': { pt: 'Ativar Lossless', es: 'Activar Lossless', pl: 'Włącz Lossless' },
         'Output target': { pt: 'Meta de saída', es: 'Objetivo de salida', pl: 'Docelowe FPS' },
         'Generation mode': { pt: 'Modo de geração', es: 'Modo de generación', pl: 'Tryb generowania klatek' },
         'FG Sharpen requires sharpness above zero': {
@@ -955,10 +936,10 @@
         Installed: { pt: 'Instalado', es: 'Instalado', pl: 'Zainstalowano' },
         'Area busy': { pt: 'Área ocupada', es: 'Área ocupada', pl: 'Obszar zajęty' },
         Error: { pt: 'Erro', es: 'Error', pl: 'Błąd' },
-        'Launch GTA VI to check the modules.': {
-          pt: 'Abra GTA VI para verificar os módulos.',
-          es: 'Abre GTA VI para comprobar los módulos.',
-          pl: 'Uruchom GTA VI, aby sprawdzić moduły.',
+        'Launch the game to check the modules.': {
+          pt: 'Abra o jogo para verificar os módulos.',
+          es: 'Abre el juego para comprobar los módulos.',
+          pl: 'Uruchom grę, aby sprawdzić moduły.',
         },
         Check: { pt: 'Verificação', es: 'Verificación', pl: 'Weryfikacja' },
         Mismatch: { pt: 'Divergência', es: 'Discrepancia', pl: 'Niezgodność' },
@@ -1051,11 +1032,39 @@
           pl: 'Powyżej 90% może zabraknąć pamięci.',
         },
         Disconnected: { pt: 'Desconectado', es: 'Desconectado', pl: 'Rozłączono' },
-        'GTA VI connected': { pt: 'GTA VI conectado', es: 'GTA VI conectado', pl: 'Połączono z GTA VI' },
-        'Waiting for GTA VI': { pt: 'Aguardando GTA VI', es: 'Esperando a GTA VI', pl: 'Oczekiwanie na GTA VI' },
+        'Game connected': { pt: 'Jogo conectado', es: 'Juego conectado', pl: 'Połączono z grą' },
         'Waiting for game': { pt: 'Aguardando jogo', es: 'Esperando al juego', pl: 'Oczekiwanie na grę' },
         'Measuring FG': { pt: 'Medindo FG', es: 'Midiendo FG', pl: 'Pomiar FG' },
         'FG inactive': { pt: 'FG inativo', es: 'FG inactivo', pl: 'FG nieaktywne' },
+        'Built-in engine': { pt: 'Motor integrado', es: 'Motor integrado', pl: 'Wbudowany silnik' },
+        'Requires a cooperating renderer': {
+          pt: 'Requer um renderer cooperante',
+          es: 'Requiere un renderer cooperativo',
+          pl: 'Wymaga współpracującego renderera',
+        },
+        'Interpolates real frames': {
+          pt: 'Interpola frames reais',
+          es: 'Interpola frames reales',
+          pl: 'Interpoluje prawdziwe klatki',
+        },
+        'Real frames only': {
+          pt: 'Somente frames reais',
+          es: 'Solo frames reales',
+          pl: 'Tylko prawdziwe klatki',
+        },
+        'Finishing the session…': {
+          pt: 'Encerrando a sessão…',
+          es: 'Finalizando la sesión…',
+          pl: 'Kończenie sesji…',
+        },
+        'Confirmed pairs': { pt: 'Pares confirmados', es: 'Pares confirmados', pl: 'Potwierdzone pary' },
+        'Starting…': { pt: 'Iniciando…', es: 'Iniciando…', pl: 'Uruchamianie…' },
+        Requested: { pt: 'Solicitado', es: 'Solicitado', pl: 'Zażądano' },
+        'LSFG needs a cooperating renderer. The built-in engine stays active.': {
+          pt: 'O LSFG precisa de um renderer cooperante. O motor integrado permanece ativo.',
+          es: 'LSFG necesita un renderer cooperativo. El motor integrado sigue activo.',
+          pl: 'LSFG wymaga współpracującego renderera. Wbudowany silnik pozostaje aktywny.',
+        },
         'VRR off': { pt: 'VRR desligado', es: 'VRR desactivado', pl: 'VRR wyłączone' },
         Scale: { pt: 'Escala', es: 'Escala', pl: 'Skala' },
         'No telemetry': { pt: 'Sem telemetria', es: 'Sin telemetría', pl: 'Brak telemetrii' },
@@ -1227,34 +1236,49 @@
       // Count submitted intermediate frames over a polling interval, never assume every slot was filled.
       let sample = null,
         generatedRate = null;
+      const confirmedLSFG = (j) =>
+        !!j.fg_session && j.fg_engine_active === 1 && j.fg_session_state === 2 && j.fg_pairs > 0;
       function sampleFrames(j) {
         const now = performance.now();
-        if (
-          !online ||
-          !j.game_attached ||
-          !j.config.fg ||
-          j.fg_conflict ||
-          !(j.fg_reg_state & 8) ||
-          j.fg_reg_state & 128 ||
-          j.pid !== statusData?.pid ||
-          j.config.fg_mode !== statusData?.config.fg_mode ||
-          j.fg_flips < sample?.flips
-        ) {
-          sample = null;
-          generatedRate = null;
+        const lsfg = confirmedLSFG(j);
+        const count = lsfg ? j.fg_pairs : j.fg_flips;
+        const builtin = !j.fg_session_state && !j.fg_conflict && (j.fg_reg_state & 8) && !(j.fg_reg_state & 128);
+        if (!j.game_attached || !j.config.fg || (!lsfg && !builtin) || !Number.isFinite(count)) {
+          sample = generatedRate = null;
+          return;
         }
-        if (!j.game_attached || !j.config.fg) return;
+        const key = [j.pid, j.fg_session, lsfg, j.config.fg_mode].join('/');
+        if (!online || sample?.key !== key || count < sample.count) {
+          sample = generatedRate = null;
+        }
         if (sample && now - sample.time < 600) return;
         generatedRate =
-          sample && now - sample.time < 3000 ? ((j.fg_flips - sample.flips) * 1000) / (now - sample.time) : null;
-        sample = { time: now, flips: j.fg_flips };
+          sample && now - sample.time < 3000 ? ((count - sample.count) * 1000) / (now - sample.time) : null;
+        sample = { time: now, count, key };
       }
 
       const draft = () => ({ ...state.config, ...pending });
       const hz = () => (statusData.game_attached ? (statusData.hz120 ? 120 : 60) : 0);
       const pro = () => !!statusData.is_pro;
-      const mult = (c) => (!c.fg ? 1 : c.fg_mode === 2 ? 3 : 2);
-      const mode = (c) => (c.fg ? modes[c.fg_mode] : tr('Native'));
+      // The saved fg_engine is only a request; the renderer snapshot acknowledges what runs.
+      const fgSession = () => (statusData.fg_session ? statusData : null);
+      const lsfgActive = () => confirmedLSFG(statusData);
+      const lsfgDirect = () => fgSession()?.fg_session_state === 3;
+      const lsfgDraining = () => {
+        const j = fgSession();
+        return !!j && j.fg_engine_active === 1 && j.fg_session_state === 4;
+      };
+      const mult = (c) => (!c.fg ? 1 : lsfgActive() ? 2 : lsfgDirect() || lsfgDraining() ? 1 : c.fg_mode === 2 ? 3 : 2);
+      const mode = (c) =>
+        !c.fg
+          ? tr('Native')
+          : lsfgActive()
+            ? 'LSFG 4.0 X2'
+            : lsfgDirect()
+              ? tr('Real frames only')
+              : lsfgDraining()
+                ? tr('Finishing the session…')
+                : modes[c.fg_mode];
       const target = (c) => c.fps * mult(c);
       const profileKey = () => 'vice.performance.' + (pro() ? 'pro' : 'base');
       const text = (id, value) => {
@@ -1344,19 +1368,19 @@
           `aria-pressed="${on}" ${disabled ? 'disabled' : ''}`,
         );
       const VIS_PRESETS = [
-        { id: 0, n: 'Stock', d: 'Original Rockstar lighting &amp; colors', c: '#8e8e93' },
-        { id: 1, n: 'Vice City Neon', d: 'Vibrant neon glow &amp; magenta/cyan pop', c: '#f472b6' },
+        { id: 0, n: 'Stock', d: 'Original lighting &amp; colors', c: '#8e8e93' },
+        { id: 1, n: 'Neon Nights', d: 'Vibrant neon glow &amp; magenta/cyan pop', c: '#f472b6' },
         { id: 2, n: 'Crisp & Clear', d: 'Clean lens (no grain/vignette) + far LOD', c: '#38bdf8' },
         { id: 3, n: 'Filmic Cinema', d: 'Hable filmic curve with deeper contrast', c: '#f59e0b' },
         { id: 4, n: 'Clear Night', d: '2.5x stars &amp; neon reflections at night', c: '#818cf8' },
         { id: 5, n: 'Miami Sunset', d: 'Warm golden-hour amber &amp; tropical bloom', c: '#fb923c' },
         { id: 6, n: 'OLED True Black', d: 'Deep OLED blacks &amp; punchy highlights', c: '#0a84ff' },
         { id: 7, n: 'Natural Daylight', d: 'Neutral photorealistic balance', c: '#34d399' },
-        { id: 8, n: 'Gritty Liberty', d: 'Cool desaturated GTA IV atmosphere', c: '#64748b' },
+        { id: 8, n: 'Urban Grit', d: 'Cool, desaturated colors', c: '#64748b' },
         { id: 9, n: 'Neo-Noir B&W', d: 'High-contrast monochrome cinema', c: '#e4e4e7' },
         { id: 10, n: 'Cyberpunk 2084', d: 'Cool cyan nights &amp; 2.8x neon reflections', c: '#06b6d4' },
         { id: 11, n: '80s VHS Retro', d: 'Warm analog tape glow, grain &amp; lifted blacks', c: '#c084fc' },
-        { id: 12, n: 'Tropical HDR', d: 'Bright Leonida beach colors &amp; far horizon', c: '#2dd4bf' },
+        { id: 12, n: 'Tropical HDR', d: 'Bright beach colors &amp; far horizon', c: '#2dd4bf' },
         { id: 13, n: 'Teal & Orange', d: 'Hollywood blockbuster filmic color grading', c: '#ea580c' },
         { id: 14, n: 'Vintage Sepia', d: 'Warm sun-bleached analog film postcard', c: '#b45309' },
         { id: 15, n: 'Emerald Cinema', d: 'Cool emerald-green film tint &amp; deep shadows', c: '#22c55e' },
@@ -1369,6 +1393,7 @@
         drs: 'Dynamic resolution',
         lfc: 'VRR compensation (LFC)',
         fg: 'Frame Generation',
+        fg_engine: 'Engine',
         fg_mode: 'Mode',
         fg_enhanced_hud: 'Enhanced HUD',
         atw: 'DualSense ATW',
@@ -1399,7 +1424,7 @@
         preset: 'Visual profile',
       };
       const live = new Set(
-        'fps drs lfc fg fg_mode fg_enhanced_hud atw reflex fg_sharpness fg_depth_fx fg_dof_focus shortcuts weather_fix'.split(
+        'fps drs lfc fg fg_engine fg_mode fg_enhanced_hud atw reflex fg_sharpness fg_depth_fx fg_dof_focus shortcuts weather_fix'.split(
           ' ',
         ),
       );
@@ -1411,6 +1436,7 @@
         output_res: { 0: '4K', 1080: '1080p', 1440: '1440p' },
         refresh_hz: { 0: 'Auto', 60: '60 Hz', 120: '120 Hz' },
         fg_mode: modes,
+        fg_engine: ['Built-in engine', 'LSFG 4.0 X2'],
         fg_depth_fx: ['Off', 'FG Sharpen', 'Depth DoF'],
         pro_taa2u: ['PSSR', 'TAA2U'],
         low_shadows: ['Stock', 'T1', 'T2', 'T3'],
@@ -1557,7 +1583,7 @@
               .join(''),
             tr('More profiles'),
           );
-        return `<div class="hero">${art}<div class="numbers"><div class="cap pink">GTA VI &nbsp; / &nbsp; ${title}</div>
+        return `<div class="hero">${art}<div class="numbers"><div class="cap pink">${title}</div>
 <div class="flex"><div><b id="fps">—</b><span class="cap">${tr('Game FPS')}</span></div>${icon(8, 28)}<div class="ice"><b id="out">—</b><span class="cap ice">${tr('Estimated FPS')}</span></div></div>
 <strong id="runtime"></strong> &nbsp;·&nbsp; ${fmt('output_res', state.config.output_res)} &nbsp;·&nbsp; ${pro() && !state.config.pro_taa2u ? 'PSSR' : 'TAA2U'}</div></div>
 <div class="stats">${[
@@ -1626,6 +1652,37 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
       }
       function frame() {
         const c = draft();
+        const j = statusData;
+        const lsfgCapable = !!j.fg_session && !!j.fg_lsfg_available;
+        let engineNote = '';
+        if (lsfgDraining()) engineNote = tr('Finishing the session…');
+        else if (lsfgDirect())
+          engineNote = tr('Real frames only') + (j.fg_fallback ? ' · ' + j.fg_fallback : '');
+        else if (c.fg_engine === 1 && !lsfgCapable) engineNote = tr('Requires a cooperating renderer');
+        else if (lsfgActive())
+          engineNote = 'LSFG 4.0 X2 · ' + tr('Confirmed pairs') + ' ' + j.fg_pairs;
+        else if (c.fg_engine === 1 && j.fg_session_state === 1) engineNote = tr('Starting…');
+        else if (c.fg_engine === 1 && j.fg_session) engineNote = tr('Requested');
+        const engineUI = c.fg
+          ? pick(
+              'write:config:fg_engine:0',
+              1,
+              tr('Built-in engine'),
+              modes[c.fg_mode],
+              '',
+              c.fg_engine !== 1,
+            ) +
+            pick(
+              'write:config:fg_engine:1',
+              10,
+              'LSFG 4.0 X2',
+              lsfgCapable ? tr('Interpolates real frames') : tr('Requires a cooperating renderer'),
+              '',
+              c.fg_engine === 1,
+              !lsfgCapable,
+            ) +
+            (engineNote ? '<p>' + engineNote + '</p>' : '')
+          : '';
         const modesUI = [1, 3, 0, 2]
           .map((i) =>
             pick(
@@ -1647,31 +1704,14 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         return (
           '<div class="grid">' +
           box(
-            tr('Generation engine'),
-            fg() +
-              '<div class="pick flex"><span class="glyph">' +
-              icon(2) +
-              '</span><span>ViceTuner FG<small>' +
-              tr('Built in · 2× and 3×') +
-              '</small></span><strong class="ice">' +
-              tr('Selected') +
-              '</strong></div>' +
-              more(
-                '<div class="note">' +
-                  tr('Unavailable in this build. Game integration and console testing are pending.') +
-                  '</div>' +
-                  row(tr('Experimental target'), '30 → 60 FPS') +
-                  row(tr('Video'), '1080p SDR · 60 Hz') +
-                  btn('lab', tr('Enable Lossless'), '', 'disabled'),
-                'Lossless Scaling FG 4.0 · LAB',
-              ) +
-              row(tr('Output target'), c.fps + ' → ' + target(c) + ' FPS') +
-              fps(),
+            tr('Quick controls'),
+            fg() + row(tr('Output target'), c.fps + ' → ' + target(c) + ' FPS') + fps(),
           ) +
           box(
             tr('Generation mode'),
             c.fg
-              ? modesUI +
+              ? engineUI +
+                  modesUI +
                   more(
                     (c.fg_mode === 3 ? sw('fg_enhanced_hud') : '') +
                       (c.fg_mode === 0 ? sw('atw') : '') +
@@ -1842,7 +1882,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         try {
           const d = await request('diagnostics?dry_run=1');
           if (!d.attached) {
-            text('diagGrid', tr('Launch GTA VI to check the modules.'));
+            text('diagGrid', tr('Launch the game to check the modules.'));
             return;
           }
           const h = d.hooks || {};
@@ -2044,6 +2084,11 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         if (restartPid === j.pid && j.game_attached) notes.push(tr('Settings saved. Restart the game to finish.'));
         if (c.fg && target(c) > (hz() || c.refresh_hz || 120))
           notes.push(tr('FG target exceeds the refresh rate. Lower the FPS cap or switch modes.'));
+        if (c.fg && c.fg_engine === 1 && !j.fg_lsfg_available)
+          notes.push(tr('LSFG needs a cooperating renderer. The built-in engine stays active.'));
+        if (j.fg_session_state === 3 && j.fg_fallback)
+          notes.push(tr('Real frames only') + ': ' + j.fg_fallback);
+        if (j.fg_session_state === 4) notes.push(tr('Finishing the session…'));
         if (c.res_pct > 90) notes.push(tr('Risk of running out of memory above 90%.'));
         if (validate(c)) notes.push(validate(c));
         text('warning', notes.join(' '));
@@ -2053,9 +2098,14 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           c = j.config,
           attached = online && j.game_attached;
         const fps = attached ? j.live_fps : 0;
-        const generated =
-          attached && c.fg && !j.fg_conflict && j.fg_reg_state & 8 && !(j.fg_reg_state & 128) && generatedRate > 0;
-        const ms = attached && j.fg_avg_dt_us && generated ? j.fg_avg_dt_us / 1000 : fps ? 1000 / fps : 0;
+        const lsfgOn = attached && c.fg && lsfgActive();
+        const direct = attached && c.fg && lsfgDirect();
+        const starting = attached && c.fg && j.fg_session && j.fg_session_state === 1;
+        const generated = lsfgOn ? generatedRate !== null : generatedRate > 0;
+        const output = !fps ? 0 : !c.fg || direct ? fps :
+          generated ? Math.min(hz(), fps * mult(c), fps + generatedRate) : 0;
+        const ms = lsfgOn ? (output ? 1000 / output : 0) :
+          attached && j.fg_avg_dt_us && generated ? j.fg_avg_dt_us / 1000 : fps ? 1000 / fps : 0;
         const display = attached ? hz() + ' Hz' + (j.vrr_on === 1 ? ' · VRR' : '') : '—';
         text(
           'connection',
@@ -2063,25 +2113,18 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
             ? tr('Disconnected')
             : (pro() ? 'PS5 Pro' : 'PS5 Fat / Slim') +
                 ' · ' +
-                (attached ? tr('GTA VI connected') : tr('Waiting for GTA VI')),
+                (attached ? tr('Game connected') : tr('Waiting for game')),
         );
         text('ver', 'v' + j.version);
         text('fps', fps ? Math.round(fps) : '—');
-        text(
-          'out',
-          fps && (!c.fg || generated)
-            ? Math.round(Math.min(hz(), fps * mult(c), fps + (generated ? generatedRate : 0)))
-            : '—',
-        );
+        text('out', output ? Math.round(output) : '—');
         text(
           'runtime',
-          !attached
-            ? tr('Waiting for game')
-            : c.fg && !generated
-              ? generatedRate === null && j.fg_reg_state & 8
-                ? tr('Measuring FG')
-                : tr('FG inactive')
-              : mode(c),
+          !attached ? tr('Waiting for game') :
+          starting ? tr('Starting…') :
+          c.fg && !generated && !lsfgOn && !direct && !lsfgDraining()
+            ? generatedRate === null && j.fg_reg_state & 8 ? tr('Measuring FG') : tr('FG inactive')
+            : mode(c),
         );
         text('ms', ms ? number(ms, 1) + ' ms' : '—');
         text('temp', online && j.cpu_temp_c > 0 ? j.cpu_temp_c + ' °C' : '—');
@@ -2110,7 +2153,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
             ? [
                 ms ? number(ms, 1) + ' ms' : '—',
                 generated ? mode(c) : tr('FG inactive'),
-                tr('Submissions') + ' ' + j.fg_flips,
+                lsfgOn ? tr('Confirmed pairs') + ' ' + j.fg_pairs : tr('Submissions') + ' ' + j.fg_flips,
                 tr('Skips') + ' ' + j.fg_skips,
                 j.drs_pct ? tr('Scale') + ' ' + j.drs_pct + '%' : '',
                 j.lfc_rate >= 0 ? 'LFC ' + j.lfc_rate + ' (' + j.lfc_changes + ')' : '',
@@ -2198,6 +2241,12 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
             x.lod_lock,
             x.sky_fix,
             x.quality_lock,
+            x.fg_engine_active,
+            x.fg_session,
+            x.fg_session_state,
+            !!x.fg_lsfg_available,
+            x.fg_pairs,
+            x.fg_fallback,
           ]);
         const redraw = force || !online || !statusData || signature(j) !== signature(statusData);
         if (!statusData || j.pid !== statusData.pid) {
@@ -2307,8 +2356,8 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           if (
             !live.has(k) ||
             Object.hasOwn(pending, k) ||
-            (['fg', 'fg_mode', 'fps', 'lfc'].includes(k) &&
-              ['fg', 'fg_mode', 'fps', 'lfc'].some((x) => Object.hasOwn(pending, x)))
+            (['fg', 'fg_engine', 'fg_mode', 'fps', 'lfc'].includes(k) &&
+              ['fg', 'fg_engine', 'fg_mode', 'fps', 'lfc'].some((x) => Object.hasOwn(pending, x)))
           )
             return stage(patch);
           if (k === 'fg' && v && statusData.game_attached && !statusData.fg_reg_state) return stage(patch);

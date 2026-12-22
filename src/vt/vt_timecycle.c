@@ -23,7 +23,7 @@ const uint8_t VT_TC_HOOK_PATCH[7] = {
     0xe8, 0x93, 0x74, 0xab, 0x02, 0x90, 0x90
 };
 
-/* Verified 160-byte dual-buffer x86-64 handler placed at 0x8f6b400 (clear of VI-Patch & CheatRunner):
+/* Verified 160-byte dual-buffer x86-64 handler placed at 0x8f6b400:
  *   1. Saves rcx, rdx, r8, r10, r11, xmm0
  *   2. Increments uint64_t frame_count at 0xdc86000 (live FPS telemetry)
  *   3. If enabled && count > 0, applies up to 64 SET/MUL/ADD float overrides
@@ -91,14 +91,14 @@ uint16_t vt_tc_map_idx(uint16_t idx, uint8_t idx_mode) {
 
 static const char *const PRESET_NAMES[VT_PRESET_COUNT] = {
     "Stock",
-    "Vice City Neon",
+    "Neon Nights",
     "Crisp & Clear",
     "Filmic Cinema",
     "Clear Night",
     "Miami Sunset",
     "OLED True Black",
     "Natural Daylight",
-    "Gritty Liberty",
+    "Urban Grit",
     "Neo-Noir B&W",
     "Cyberpunk 2084",
     "80s VHS Retro",
@@ -385,7 +385,7 @@ void vt_build_shm(struct vt_shm *shm, uint32_t preset_id,
 
     /* Live user sliders (only push non-neutral entries to stay ultra-lightweight) */
     if (fabsf(sl->saturation - 1.0f) > 0.01f) {
-        /* In RAGE, postfx_desaturation ~0.7..1.0: higher value = more saturated */
+        /* postfx_desaturation ~0.7..1.0: higher value = more saturated */
         shm_push(shm, TC_POSTFX_DESATURATION, VT_MODE_MUL, sl->saturation);
     }
     if (fabsf(sl->contrast - 1.0f) > 0.01f) {

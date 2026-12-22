@@ -9,6 +9,7 @@
 #include "vt_timecycle.h"
 #include "fg_runtime.h"
 #include "fg_sched.h"
+#include "lsfg/title/observe.h"
 #include "lfc_runtime.h"
 
 #include <stdio.h>
@@ -100,7 +101,7 @@ static void apply_antidowngrade_to_game(struct vt_state *st) {
     uint32_t pid = (uint32_t)st->game_pid;
     uint64_t base = st->game_base;
     /* Only restore stock bytes for groups ViceTuner itself enabled, so external
-     * ps-patch-system / VI-Patch patches (e.g. "No Dark Edges", #97) stay intact. */
+     * patches stay intact. */
     if (prof->has_sky_fix) {
         const struct vt_patch_site *sky_sites =
             prof->exact_ctx ? VT_SKY_FIX_SITES : VT_SKY_FIX_SITES_003;
@@ -252,7 +253,7 @@ static void install_timecycle_hook(struct vt_state *st) {
 }
 
 /* Lazy camera hooks (#95): leave eboot.bin 100% stock when FOV == 1.00x and Aspect == 16:9
- * so planar mirror reflections (and VI-Patch FOV/UW) are completely untouched at stock settings. */
+ * so planar mirror reflections and external camera patches are completely untouched at stock settings. */
 static void sync_camera_hooks(struct vt_state *st) {
     const struct vt_build_profile *prof = vt_profile_get();
     uint32_t pid = (uint32_t)st->game_pid;
@@ -617,6 +618,50 @@ void vt_bridge_set_drs_bounds(uint32_t boot_res_pct, uint32_t output_res) {
     g_drs_manual_lock = 0;
 }
 
+static void vt_fg_sanitize_text(char *dst, size_t cap, const char *src) {
+    size_t o = 0u;
+    if (src) {
+        for (; src[o] != '\0' && o + 1u < cap; o++) {
+            unsigned char ch = (unsigned char)src[o];
+            if (ch < 0x20u || ch > 0x7eu || ch == '"' || ch == '\\')
+                ch = ' ';
+            dst[o] = (char)ch;
+        }
+    }
+    dst[o] = '\0';
+}
+
+void vt_bridge_set_renderer_status(const struct vt_fg_renderer_status *status) {
+    static uint64_t last_session;
+    if (!status || status->session == 0ull) {
+        struct vt_fg_renderer_status off = {0};
+        /* Discovery can explain why no session exists. Ignore stale live snapshots. */
+        if (status && status->session_state == VT_FG_SESSION_OFF &&
+            !status->available && !status->effective && !status->pairs && !status->direct)
+            vt_fg_sanitize_text(off.fallback, sizeof(off.fallback), status->fallback);
+        g_st.fg_status = off;
+        last_session = 0ull;
+        return;
+    }
+    struct vt_fg_renderer_status next = *status;
+    next.available     = next.available ? 1u : 0u;
+    next.effective     = (next.effective == 1u) ? 1u : 0u;
+    next.session_state = (next.session_state <= VT_FG_SESSION_DRAINING)
+                             ? next.session_state : VT_FG_SESSION_OFF;
+    vt_fg_sanitize_text(next.fallback, sizeof(next.fallback), status->fallback);
+    if (next.session != last_session) {
+        /* Counters from the previous session must not be attributed to the new one */
+        next.pairs   = 0u;
+        next.direct  = 0u;
+        last_session = next.session;
+    }
+    g_st.fg_status = next;
+}
+
+const struct vt_fg_renderer_status *vt_bridge_renderer_status(void) {
+    return &g_st.fg_status;
+}
+
 void vt_bridge_attach(uint32_t pid, uint64_t base) {
     g_st.game_pid      = (int)pid;
     g_st.game_base     = base;
@@ -657,6 +702,7 @@ void vt_bridge_detach(void) {
     g_st.game_attached = 0;
     g_st.game_pid      = 0;
     g_st.game_base     = 0;
+    vt_bridge_set_renderer_status(NULL); /* a disconnected renderer reports unavailable */
     g_st.live_fps      = 0.0f;
     g_st.auto_lod      = 1.00f;
     g_st.fg_flips      = 0u;
@@ -987,10 +1033,32 @@ void vt_bridge_poll(int timeout_ms) {
 
     /* Sample live FrameGen telemetry from FG_RT_CTX_RVA if active */
     {
+        static int gpu_ctx_logged_pid, pace_tls_logged_pid, dcb_tls_logged_pid;
         struct fg_rt_ctx fctx;
-        if (g_io.read_mem((uint32_t)g_st.game_pid, g_st.game_base + prof->fg_rt_ctx_rva,
-                          (uint8_t *)&fctx, sizeof(fctx)) == 0 &&
-            fctx.reg_state != 0u) {
+        int read_ok = g_io.read_mem((uint32_t)g_st.game_pid, g_st.game_base + prof->fg_rt_ctx_rva,
+                                    (uint8_t *)&fctx, sizeof(fctx)) == 0;
+        if (read_ok && fctx.gpu_ctx_va && gpu_ctx_logged_pid != g_st.game_pid && g_io.log_fn) {
+            gpu_ctx_logged_pid = g_st.game_pid;
+            g_io.log_fn("INFO", "fg_rt: gpu_ctx=0x%llx (src=pace-submit)", (unsigned long long)fctx.gpu_ctx_va);
+        }
+        if (read_ok && fctx.fg_buf_va && g_io.log_fn &&
+            (pace_tls_logged_pid != g_st.game_pid || dcb_tls_logged_pid != g_st.game_pid)) {
+            struct fg_pace_captures caps;
+            uint64_t va = fctx.fg_buf_va + FG_SCRATCH_OFF + FG_SCHED_OFF + sizeof(struct fg_pace_ctl);
+            if (g_io.read_mem((uint32_t)g_st.game_pid, va, (uint8_t *)&caps, sizeof(caps)) == 0) {
+                if (caps.cap_pace_tls_va && pace_tls_logged_pid != g_st.game_pid) {
+                    pace_tls_logged_pid = g_st.game_pid;
+                    g_io.log_fn("INFO", "fg_rt: gpu_ctx=0x%llx (src=pace-tls)",
+                                (unsigned long long)caps.cap_pace_tls_va);
+                }
+                if (caps.cap_dcb_tls_va && dcb_tls_logged_pid != g_st.game_pid) {
+                    dcb_tls_logged_pid = g_st.game_pid;
+                    g_io.log_fn("INFO", "fg_rt: gpu_ctx=0x%llx (src=dcb-tls)",
+                                (unsigned long long)caps.cap_dcb_tls_va);
+                }
+            }
+        }
+        if (read_ok && fctx.reg_state != 0u) {
             g_st.fg_flips     = fctx.fg_flip_cnt;
             g_st.fg_skips     = fctx.fg_skip_cnt;
             g_st.fg_avg_dt_us = fctx.avg_dt_us;

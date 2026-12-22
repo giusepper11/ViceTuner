@@ -172,8 +172,7 @@ async function test() {
     await click('write:config:fg_mode:3');
     await idle();
     assert.equal(config.fg_mode, 3);
-    await page.getByText('Lossless Scaling', { exact: false }).first().click();
-    assert.ok(await page.isDisabled('[data-act=lab]'));
+    assert.equal(await page.locator('[data-act=lab]').count(), 0);
     status.hz120 = 0;
     status.is_pro = 0;
     status.vrr_on = 0;
@@ -215,10 +214,75 @@ async function test() {
     await idle();
     assert.equal(config.fps, 30);
     assert.equal(config.fg, 1);
+    // LSFG engine preference: available -> requested -> starting -> active -> direct -> draining
+    await tab(2);
+    Object.assign(status, {
+      fg_lsfg_available: 1,
+      fg_engine_active: 0,
+      fg_session: 7,
+      fg_session_state: 0,
+      fg_pairs: 0,
+      fg_direct: 0,
+      fg_fallback: '',
+    });
+    await page.waitForFunction(() => document.body.innerText.includes('LSFG 4.0 X2'));
+    await page.waitForFunction(
+      () => !document.querySelector('[data-act="write:config:fg_engine:1"]')?.disabled,
+    );
+    await click('write:config:fg_engine:1');
+    await idle();
+    assert.equal(config.fg_engine, 1);
+    // Requested but the renderer cannot host it: explanation, built-in stays active
+    status.fg_lsfg_available = 0;
+    await page.waitForFunction(() => document.body.innerText.includes('Requer um renderer cooperante'));
+    // Starting session without an acknowledged engine: requested, not active
+    Object.assign(status, { fg_lsfg_available: 1, fg_session: 7, fg_session_state: 1 });
+    await page.waitForFunction(() => document.body.innerText.includes('Iniciando…'));
+    // A confirmed pair activates the effective engine; the multiplier follows it
+    Object.assign(status, { fg_engine_active: 1, fg_session_state: 2, fg_pairs: 5 });
+    await tab(0);
+    await page.waitForFunction(() => document.querySelector('#runtime').textContent.includes('LSFG 4.0 X2'));
+    // A stationary pair count must ignore the still-increasing built-in counter.
+    await page.waitForFunction(() => document.querySelector('#out').textContent === '40');
+    status.fg_pairs += 6;
+    await page.waitForFunction(() => {
+      const fps = Number(document.querySelector('#out').textContent);
+      return fps > 40 && fps < 60;
+    });
+    Object.assign(status, { fg_session_state: 1 });
+    await page.waitForFunction(() => document.querySelector('#runtime').textContent.includes('Iniciando'));
+    assert.equal(await page.textContent('#out'), '—');
+    Object.assign(status, { fg_session_state: 2 });
+    await tab(2);
+    await page.waitForFunction(() => document.body.innerText.includes('Pares confirmados 11'));
+    // Direct fallback: real frames only, with the renderer's reason surfaced
+    Object.assign(status, { fg_session_state: 3, fg_fallback: 'pack unavailable' });
+    await page.waitForFunction(() => document.body.innerText.includes('Somente frames reais'));
+    assert.match(await page.textContent('#warning'), /pack unavailable/);
+    await tab(0);
+    await page.waitForFunction(() => document.querySelector('#runtime').textContent.includes('Somente frames reais'));
+    await page.waitForFunction(() => document.querySelector('#out').textContent === '40');
+    await tab(2);
+    // Draining
+    status.fg_session_state = 4;
+    await page.waitForFunction(() => document.body.innerText.includes('Encerrando a sessão…'));
+    // Old status response without engine fields still renders on the built-in path
+    for (const k of [
+      'fg_lsfg_available',
+      'fg_engine_active',
+      'fg_session',
+      'fg_session_state',
+      'fg_pairs',
+      'fg_direct',
+      'fg_fallback',
+    ])
+      delete status[k];
+    await page.waitForFunction(() => document.body.innerText.includes('MOTION 2×'));
+    assert.doesNotMatch(await page.textContent('body'), /undefined|NaN/);
     offline = true;
     await page.waitForSelector('#connection:text("Desconectado")');
     offline = false;
-    await page.waitForSelector('#connection:text("GTA VI conectado")');
+    await page.waitForSelector('#connection:text("Jogo conectado")');
     assert.deepEqual(errors, []);
     console.log('UI checks passed');
   } finally {

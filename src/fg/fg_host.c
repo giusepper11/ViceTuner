@@ -119,7 +119,7 @@ FG_HOST_TESTABLE int fg_find_prx_tail_offset(const uint8_t *scan_buf, size_t sca
 
 /* Pass 2 fallback cave selector inside eboot.bin .text tail: strictly capped
  * below FG_PASS2_END_RVA (0x08f6b3b0 < VT_TC_CAVE_RVA) so it can never overlap
- * ViceTuner caves (0x08f6b400..0x08f6b62f) or VI-Patch caves (0x08f6b3b1+). */
+ * ViceTuner caves (0x08f6b400..0x08f6b62f) or other reserved regions (0x08f6b3b1+). */
 static int fg_find_eboot_cave_rva(const uint8_t *tail, size_t tail_sz,
                                   const uint8_t *patched_blob, size_t blob_sz,
                                   size_t magic_off, uint32_t *out_rva) {
@@ -179,7 +179,7 @@ static int hook_got_slot(uint32_t pid, uint64_t slot_va,
 
 /* Transactional commit of VideoOut GOT hooks: RegisterBuffers2, SubmitFlip, and
  * GetFlipStatus are mandatory (GetFlipStatus drives pacing and masks FG_BUF_IDX_A/B
- * 14..15 from GTA VI's 2-slot array). SetFlipRate is optional and rolled back on
+ * 14..15 from the game's 2-slot array). SetFlipRate is optional and rolled back on
  * mismatch; failure of any mandatory hook rolls back all previously hooked slots. */
 FG_HOST_TESTABLE int fg_commit_vo_gots(uint32_t pid, uint64_t base, uint64_t cave_va,
                              const struct fg_rt_syms *syms) {
@@ -527,7 +527,7 @@ int find_clean_exec_cave(uint32_t pid, uint64_t base,
     uint32_t rva = 0;
 
     /* Pass 1 (preferred): game-private app0 PRX .text tail. Keeps eboot.bin's
-     * .text tail clear for VI-Patch / other mods and removes the eboot cap. */
+     * .text tail clear for other patches and removes the eboot cap. */
     if (find_private_prx_cave(pid, base, patched_blob, blob_sz, magic_off, out_va))
         return 1;
 

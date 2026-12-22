@@ -237,7 +237,7 @@ fg_blend_main:
     v_mul_f32 v8, v8, v6
     v_mul_f32 v9, v9, v7
 
-    /* Reject RAGE -10000 sentinels & single-component NaN (> 1200 px); full-stick 4K pans exceed 400 px half-frame */
+    /* Reject -10000 motion vector sentinels & single-component NaN (> 1200 px); full-stick 4K pans exceed 400 px half-frame */
     s_waitcnt lgkmcnt(0)
     v_and_b32 v10, s44, v8
     v_and_b32 v11, s44, v9
@@ -923,7 +923,7 @@ fg_blend_main:
     s_andn2_b64 s[60:61], s[60:61], s[50:51] /* & !prev_ok */
     s_or_b64 s[48:49], s[48:49], s[60:61]
     s_and_b64 s[48:49], s[48:49], s[58:59] /* & (diff_p < 0.04f) */
-    /* Focus tint: if the warp imports a yellow highlight absent at the
+    /* Tint suppression: if the warp imports a yellow highlight absent at the
      * destination, hold curr(p). A uniform yellow grade cancels out.
      * Pixel-local, including fade-out after L3+R3 have been released. */
     s_bitcmp1_b32 s41, 19
