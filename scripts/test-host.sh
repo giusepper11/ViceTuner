@@ -22,7 +22,10 @@ run_test test_resolution "${host[@]}" src/core/ps5_sys.c -lm
 run_test test_lfc_sched -Isrc/lfc
 run_test test_fg_sched -Isrc/fg
 run_test test_hardening "${host[@]}" -Isrc/lfc src/core/heap_patch.c src/vt/vt_bridge.c -lm
-lsfg=(-Isrc/fg/lsfg src/fg/lsfg/graph.c src/fg/lsfg/gpu/ng_{graph,gpu_words}.c)
+printf 'static const uint8_t VT_UI_HTML[]={0};\n' > "$out/vt_ui_blob.h"
+printf 'static const uint8_t VT_ICON_PNG[]={0};\n' > "$out/vt_icon_data.h"
+run_test test_lsfg_web -I"$out" "${host[@]}" src/core/ps5_sys.c -lm
+lsfg=(-Isrc -Isrc/fg/lsfg src/fg/lsfg/graph.c src/fg/lsfg/gpu/ng_{graph,gpu_words}.c)
 run_test test_lsfg_graph "${lsfg[@]}"
 run_test test_lsfg_agc "${lsfg[@]}" src/fg/lsfg/agc.c src/fg/lsfg/submit.c
 if [[ -n "${VT_LSFG_PACK_ROOT:-}" ]]; then

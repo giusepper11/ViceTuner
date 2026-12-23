@@ -33,3 +33,25 @@ The renderer SHALL count only confirmed flips and retain all in-use surfaces unt
 #### Scenario: Uncertain completion
 - **WHEN** GPU completion or display replacement is uncertain and the owner cannot drain
 - **THEN** the renderer blocks reuse until a successful close drains the queue
+
+### Requirement: Renderer preferences and status
+The web UI SHALL persist the next renderer's engine, Flow profile and multiplier separately from the current session and built-in mode.
+
+#### Scenario: No cooperating renderer
+- **WHEN** the user saves LSFG preferences with no renderer connected
+- **THEN** the UI shows an unavailable renderer and does not attribute built-in flips to LSFG
+
+#### Scenario: Confirmed generation
+- **WHEN** a cooperating renderer reports a confirmed pair
+- **THEN** the UI shows its actual Flow, multiplier and confirmed added frames independently of the requested settings
+
+### Requirement: Touch and TV navigation
+The interface SHALL allow controller access to tabs and controls with visible focus and unobstructed actions.
+
+#### Scenario: Controller use
+- **WHEN** the user navigates with the D-pad or changes tabs with shoulder buttons
+- **THEN** focus stays visible and confirm and back operate on the current view
+
+#### Scenario: Phone use
+- **WHEN** settings are pending on a narrow screen
+- **THEN** the message and navigation leave Apply and Discard reachable

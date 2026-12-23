@@ -7,3 +7,10 @@
 ## 2. Hardware
 
 - [ ] 2.1 Confirm GPU completion, display order and timing on a PS5.
+
+## 3. Web integration
+
+- [x] 3.1 Persist preferences and expose renderer-confirmed session state.
+- [x] 3.2 Test phone layouts, controller navigation, status changes and fallback.
+- [x] 3.3 Check the embedded UI build and native library.
+- [ ] 3.4 Validate on physical mobile and TV devices with a DualSense.

@@ -1,5 +1,6 @@
 /* vt_web.c -- Lightweight single-thread select() HTTP server for PS5 & host. */
 #include "vt_web.h"
+#include "../fg/lsfg/agc.h"
 #include "vt_icon_data.h"
 #include "vt_ui_blob.h"
 
@@ -253,7 +254,11 @@ static void handle_client(int cfd, struct vt_state *st) {
     }
 
     if (strcmp(method, "GET") == 0 && strcmp(path, "/api/status") == 0) {
-        char sl_json[512], cfg_json[768], cam_json[128], cwarn[256], out[3072];
+        char sl_json[512], cfg_json[1024], cam_json[128], cwarn[256], out[4096];
+        const struct vt_agc_stream *stream = st->renderer;
+        const struct vt_lsfg_stats empty = {0};
+        const struct vt_lsfg_stats *ls = stream ? &stream->stats : &empty;
+        unsigned slots = stream ? stream->recorder.graph.slots : 0;
         vt_sliders_to_json(&st->sliders, sl_json, sizeof(sl_json));
         vt_config_to_json(&st->cfg, cfg_json, sizeof(cfg_json));
         vt_camera_to_json(&st->cam, cam_json, sizeof(cam_json));
@@ -264,6 +269,8 @@ static void handle_client(int cfd, struct vt_state *st) {
             "\"preset\":%u,\"preset_name\":\"%s\",\"active_overrides\":%u,"
             "\"lod_lock\":%u,\"sky_fix\":%u,\"quality_lock\":%u,"
             "\"fg_flips\":%u,\"fg_skips\":%u,\"fg_avg_dt_us\":%u,"
+            "\"lsfg\":{\"session\":%u,\"state\":%u,\"flow\":%u,\"multiplier\":%u,"
+            "\"pairs\":%u,\"added\":%u,\"partial\":%u,\"direct\":%u,\"late\":%u},"
             "\"fg_rate\":%u,\"fg_reg_state\":%u,"
             "\"lfc_rate\":%d,\"lfc_changes\":%u,"
             "\"cpu_temp_c\":%d,\"soc_temp_c\":%d,\"is_pro\":%d,"
@@ -275,6 +282,8 @@ static void handle_client(int cfd, struct vt_state *st) {
             (double)st->auto_lod, st->drs_pct, st->cfg.preset, vt_preset_name(st->cfg.preset),
             st->shm.count, st->lod_lock, st->sky_fix, st->quality_lock,
             st->fg_flips, st->fg_skips, st->fg_avg_dt_us,
+            stream ? st->renderer_session : 0, (unsigned)ls->state, ls->flow, slots ? slots + 1 : 0,
+            ls->pairs, ls->added, ls->partial, ls->direct, ls->late_before_gpu + ls->late_after_gpu,
             st->fg_rate, st->fg_reg_state,
             st->lfc_rate, st->lfc_changes,
             st->cpu_temp_c, st->soc_temp_c, st->is_pro,

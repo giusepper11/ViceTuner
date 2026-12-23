@@ -119,7 +119,7 @@ npm ci
 npm run check
 ```
 
-This validates OpenSpec in strict mode and runs the four C host suites. For the separate browser test, run `npx playwright-core install chromium` once and then `npm run test:ui`, or use `CHROME=/path/to/chromium npm run test:ui` with an existing browser.
+This validates OpenSpec in strict mode and runs the C host suites. For the separate browser test, run `npx playwright-core install chromium` once and then `npm run test:ui`, or use `CHROME=/path/to/chromium npm run test:ui` with an existing browser.
 
 See [AGENTS.md](AGENTS.md) for the OpenSpec workflow, Codex skills and individual test commands.
 
@@ -159,5 +159,13 @@ Every code push automatically runs host unit tests and builds the payload via `.
 
 A cooperating renderer can link the [native LSFG 4 library](src/fg/lsfg/README.md)
 to generate one or two intermediate frames from 4K SDR color images. The library
-supports owner-provided Flow 25, 33 and 50 packs. The standard ViceTuner ELF and
-its settings are unchanged. Console display validation is pending.
+supports owner-provided Flow 25, 33 and 50 packs. In **Frame Gen → Next session**, select Lossless Scaling 4, choose the multiplier
+and Flow, then apply. The standard ELF saves this preference. It has no built-in
+LSFG renderer or packs. **Renderer status** reports a connected owner's actual
+profile and confirmed frames. Built-in ViceTuner FG controls remain independent.
+
+On a TV, use the D-pad to move, Cross to select, Circle to close details or
+return to the tabs, L1/R1 to change tabs and Options to focus Apply. Left/right
+adjust sliders and lists. This requires a browser that exposes standard gamepad
+input. Keyboard equivalents include arrows, Enter, Escape, Page Up/Down and End.
+Console display and physical controller validation are pending.

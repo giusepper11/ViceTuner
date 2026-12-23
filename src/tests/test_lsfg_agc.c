@@ -2,6 +2,7 @@
 /* Real private pack and native graph recording. Synthetic GPU addresses,
  * fence and display events. No submission of these words to any device. */
 #include "submit.h"
+#include "web.h"
 #include <ps5platform/agc.h>
 #include <assert.h>
 #include <stdio.h>
@@ -198,6 +199,24 @@ int main(int argc, char **argv)
         f[i].sdr_ready = 1;
         f[i].lease = &f[i];
     }
+    static struct vt_state web;
+    web.cfg.lsfg_flow = flow;
+    web.cfg.lsfg_multiplier = multiplier;
+    assert(!vt_renderer_open(&web, &s, &owner, pack, bytes));
+    web.cfg.fg_engine = 1;
+    assert(vt_renderer_open(&web, &s, &owner, pack, bytes));
+    assert(web.renderer == &s && web.renderer_session == 1);
+    assert(!vt_renderer_open(&web, &s, &owner, pack, bytes));
+    web.cfg.fg_engine = 0;
+    #ifdef VT_PRIVATE_PACK
+    assert(vt_agc_push(&s,f,0) == VT_AGC_SEED);
+    #else
+    assert(vt_agc_push(&s,f,0) == VT_AGC_DIRECT);
+    #endif
+    busy = 1;
+    assert(!vt_renderer_close(&web, &s) && web.renderer == &s);
+    busy = 0;
+    assert(vt_renderer_close(&web, &s) && !web.renderer);
     assert(!vt_agc_pack_bytes(32));
     assert(!vt_agc_open(&s, flow, multiplier, NULL, pack, bytes));
     assert(vt_agc_open(&s, 32, multiplier, &owner, pack, bytes));

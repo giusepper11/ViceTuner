@@ -11,6 +11,9 @@
 
 struct vt_state {
     struct vt_config      cfg;
+    /* Non-owning. Access only on the serialized web/renderer thread. */
+    const struct vt_agc_stream *renderer;
+    uint32_t renderer_session;
     struct vt_sliders     sliders;
     struct vt_shm         shm;
     struct vt_camera_cfg  cam;

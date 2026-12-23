@@ -140,6 +140,13 @@ int main(void) {
         assert(vt_config_set_kv(&cfg, "fg", "1") == 0 && cfg.fg == 1u);
         assert(vt_config_set_kv(&cfg, "lfc", "7") == 0 && cfg.lfc == 1u);
         assert(vt_config_set_kv(&cfg, "daemon", "1") == 0);
+        assert(!cfg.fg_engine && cfg.lsfg_flow == 33 && cfg.lsfg_multiplier == 2);
+        assert(!vt_config_set_kv(&cfg, "fg_engine", "7") && !cfg.fg_engine);
+        assert(!vt_config_set_kv(&cfg, "lsfg_flow", "31") && cfg.lsfg_flow == 33);
+        assert(!vt_config_set_kv(&cfg, "lsfg_multiplier", "4") && cfg.lsfg_multiplier == 2);
+        assert(!vt_config_set_kv(&cfg, "fg_engine", "1"));
+        assert(!vt_config_set_kv(&cfg, "lsfg_flow", "50"));
+        assert(!vt_config_set_kv(&cfg, "lsfg_multiplier", "3"));
         assert(cfg.fg_mode == 1 && !cfg.fg_enhanced_hud);
         assert(vt_config_set_kv(&cfg, "fg_mode", "4") == 0 && cfg.fg_mode == 1);
         assert(vt_config_set_kv(&cfg, "fg_mode", "3") == 0);
@@ -149,13 +156,14 @@ int main(void) {
         vt_config_defaults(&cfg2);
         assert(vt_config_load(&cfg2, tmp_cfg) == 0);
         assert(cfg2.skip_intro == 1);
+        assert(cfg2.fg_engine == 1 && cfg2.lsfg_flow == 50 && cfg2.lsfg_multiplier == 3);
         assert(cfg2.fg_mode == 3 && cfg2.fg_enhanced_hud == 1);
         assert(cfg2.fps == cfg.fps && cfg2.refresh_hz == cfg.refresh_hz &&
                cfg2.drs == cfg.drs && cfg2.fg == cfg.fg && cfg2.lfc == cfg.lfc);
         remove(tmp_cfg);
         int jlen = vt_config_to_json(&cfg, json, sizeof(json));
         assert(strstr(json, "\"skip_intro\":1") != NULL);
-        assert(jlen < 768); /* vt_web status buffer */
+        assert(jlen < 1024); /* vt_web status buffer */
         assert(jlen > 20 && jlen < (int)sizeof(json));
         assert(strstr(json, "\"fg_mode\":3,\"fg_enhanced_hud\":1") != NULL);
         assert(strstr(json, "\"drs\":40") != NULL);

@@ -15,3 +15,7 @@ Use the FGNG GPU graph encoder. The caller retains immutable package storage and
 Lost GPU completion or a missing presentation confirmation can leave live references. Require drain before reclaiming those allocations. Host traces cannot establish console timing.
 
 X3 reserves two distinct output surfaces. The first is also scratch for the real list. Both outputs share the analysis result. Deadline checks run before GPU work and before each generated presentation. The owner controls the display clock and provides monotonically increasing confirmation tags.
+
+## Web integration
+
+The web server borrows one stream on the owner thread. Read confirmed counters separately from saved preferences, reset rate sampling between sessions and retain the binding during drain. Keep the standard payload independent of the AGC library.

@@ -19,5 +19,5 @@ ps5:
 check:
 	@set -eu; dir=$$(mktemp -d); trap 'rm -f "$$dir/check"; rmdir "$$dir"' EXIT; \
 	for suite in graph agc; do sources="$(GRAPH)"; if [ "$$suite" = agc ]; then sources="$(SOURCES)"; fi; \
-	$(CC) $(FLAGS) $(CFLAGS) -DVT_PRIVATE_PACK -UNDEBUG $$sources ../../tests/test_lsfg_$$suite.c -l:libmd.so.0 -o "$$dir/check"; \
+	$(CC) $(FLAGS) $(CFLAGS) -I../.. -DVT_PRIVATE_PACK -UNDEBUG $$sources ../../tests/test_lsfg_$$suite.c -l:libmd.so.0 -o "$$dir/check"; \
 	for flow in 25 33 50; do "$$dir/check" "$$flow" "$(PACK_ROOT)/native-$$flow/lsfg4.ngp"; done; done

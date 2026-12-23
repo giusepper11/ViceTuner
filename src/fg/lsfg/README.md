@@ -2,7 +2,20 @@
 
 The renderer supplies its own initialized AGC queue, immutable pack, final color
 images, monotonic clock and display callbacks. This is a separate static library.
-It adds no Web UI switch and makes no changes to the standard payload.
+The standard payload can save preferences without linking this library.
+
+## Optional Web UI binding
+
+An owner hosting ViceTuner in the same process can include `web.h` with
+`src` on the include path. Zero-initialize the web state and stream, load the
+config and choose the owner's pack using `web.cfg.lsfg_flow`. At the start of
+each session call `vt_renderer_open(&web, &stream, &owner, pack, bytes)` in
+place of `vt_agc_open`. On zero, leave presentation with the existing path.
+On success use `vt_agc_push` as usual, including for direct fallback.
+Serialize web polling with all renderer operations. The web state borrows the
+stream until `vt_renderer_close(&web, &stream)` succeeds. Retry after draining
+if it returns zero. Changes made while connected apply on the next open.
+A separately running renderer cannot publish through this in-process binding.
 
 ## Build
 

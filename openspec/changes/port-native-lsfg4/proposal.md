@@ -21,3 +21,7 @@ None.
 ## Impact
 
 Graphics sources in src/fg, host tests, and optional build inputs. Existing modes retain their defaults.
+
+## Web integration
+
+Expose next-session LSFG settings and renderer status in the embedded UI, with phone and controller navigation.
