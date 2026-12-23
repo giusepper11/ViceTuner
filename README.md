@@ -154,3 +154,10 @@ Every code push automatically runs host unit tests and builds the payload via `.
 * **[TheaCriminal](https://github.com/TheaCriminal)** — additional `fwTimer` / region offsets referenced from the XML patch.
 * **[Eizovoid](https://github.com/Eizovoid/gta-vi-ps5-patches)** — root-cause lead for the `CE-108255-1` close-game error (reimplemented here as a full `SPACECHECK00.dat` probe bypass).
 * **[illusionyy](https://github.com/illusionyy/ps-patch-system)** — original HDMI 120 Hz output negotiation method (`sceVideoOutIsOutputSupported` / `sceVideoOutConfigureOutput` mode `15`), rewritten here as a fast direct-GOT hook with automatic 60 Hz fallback.
+
+## Native LSFG 4 renderer library
+
+A cooperating renderer can link the [native LSFG 4 library](src/fg/lsfg/README.md)
+to generate one or two intermediate frames from 4K SDR color images. The library
+supports owner-provided Flow 25, 33 and 50 packs. The standard ViceTuner ELF and
+its settings are unchanged. Console display validation is pending.

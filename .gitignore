@@ -10,3 +10,8 @@ src/*.elf
 
 # Local development tools
 /node_modules/
+
+# Owner-provided LSFG inputs and generated objects
+/lsfg-private/
+*.ngp
+/src/fg/lsfg/build/
