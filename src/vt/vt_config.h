@@ -32,6 +32,9 @@ struct vt_config {
     uint32_t close_fix;       /* deprecated (always 0; fixed natively in 01.003) */
     uint32_t weather_fix;     /* 0=off, 1=Dynamic Weather (All 181 Cycles, zero code cave) */
     uint32_t fg;              /* 0 = off, 1 = FrameGen (2, v2.0.0's VRR LFC, is read as lfc=1) */
+    uint32_t fg_engine;       /* Next cooperating renderer: 0 built-in, 1 LSFG */
+    uint32_t lsfg_flow;       /* 25, 33 or 50 */
+    uint32_t lsfg_multiplier; /* 2 or 3 */
     uint32_t fg_mode;         /* 0 = Low-Latency 2x, 1 = Smooth 2x, 2 = Smooth 3x, 3 = MOTION 2x */
     uint32_t fg_enhanced_hud; /* opt-in, MOTION only */
     uint32_t fg_sharpness;    /* 0..100: Native PS5 GPU RCAS sharpening on generated frames */

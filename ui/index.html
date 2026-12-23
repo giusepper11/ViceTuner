@@ -631,6 +631,36 @@
           gap: 10px;
         }
       }
+      #viceux :is(button, select, input, summary) { min-height: 44px; }
+      #viceux .seg button { min-width: 44px; min-height: 44px; }
+      #viceux summary { padding-block: 11px; }
+      #viceux .switch { width: 62px; padding: 8px; }
+      #viceux .switch:before { width: 26px; height: 26px; }
+      #viceux .switch:after { content: none; }
+      #viceux .pending summary { padding-block: 11px; }
+      #viceux .note { overflow-wrap: anywhere; }
+      #viceux .box > .note { margin-top: 14px; }
+      #viceux.pad :focus, #viceux :focus-visible {
+        outline: 3px solid var(--pink);
+        outline-offset: 2px;
+      }
+      #viceux .seg :focus, #viceux .pending summary:focus { outline-offset: -3px; }
+      #viceux:has(#pending:not([hidden])) #toast {
+        bottom: auto;
+        top: calc(8px + env(safe-area-inset-top));
+      }
+      @media (min-width: 1200px) {
+        #viceux { zoom: 1.12; }
+      }
+      @media (min-width: 1600px) {
+        #viceux { zoom: 1.5; }
+      }
+      @media (min-width: 2400px) {
+        #viceux { zoom: 2; }
+      }
+      @media (min-width: 3200px) {
+        #viceux { zoom: 3; }
+      }
     </style>
   </head>
   <body>
@@ -863,14 +893,26 @@
           pl: 'Wbudowany · 2× i 3×',
         },
         Selected: { pt: 'Selecionado', es: 'Seleccionado', pl: 'Wybrano' },
-        'Unavailable in this build. Game integration and console testing are pending.': {
-          pt: 'Indisponível neste payload. A integração com o jogo e os testes no console estão pendentes.',
-          es: 'No disponible en esta versión. Faltan la integración con el juego y las pruebas en consola.',
-          pl: 'Niedostępne w tej wersji. Trwa oczekiwanie na integrację z grą i testy na konsoli.',
-        },
-        'Experimental target': { pt: 'Meta experimental', es: 'Objetivo experimental', pl: 'Cel eksperymentalny' },
-        Video: { pt: 'Vídeo', es: 'Vídeo', pl: 'Wideo' },
-        'Enable Lossless': { pt: 'Ativar Lossless', es: 'Activar Lossless', pl: 'Włącz Lossless' },
+        'Next session': { pt: 'Próxima sessão', es: 'Próxima sesión', pl: 'Następna sesja' },
+        'Renderer status': { pt: 'Estado do renderizador', es: 'Estado del renderizador', pl: 'Stan renderera' },
+        'No renderer connected': { pt: 'Sem renderizador conectado', es: 'Sin renderizador conectado', pl: 'Brak połączenia z rendererem' },
+        'Pack missing or invalid': { pt: 'Pacote ausente ou inválido', es: 'Paquete ausente o inválido', pl: 'Brak lub nieprawidłowy pakiet' },
+        'Insufficient memory': { pt: 'Memória insuficiente', es: 'Memoria insuficiente', pl: 'Za mało pamięci' },
+        'Unsupported input': { pt: 'Entrada incompatível', es: 'Entrada incompatible', pl: 'Nieobsługiwany obraz' },
+        'Ready': { pt: 'Pronto', es: 'Listo', pl: 'Gotowy' },
+        'History initialized': { pt: 'Histórico iniciado', es: 'Historial iniciado', pl: 'Historia zainicjowana' },
+        'Active': { pt: 'Ativo', es: 'Activo', pl: 'Aktywny' },
+        'Real frame fallback': { pt: 'Somente quadros reais', es: 'Solo fotogramas reales', pl: 'Tylko rzeczywiste klatki' },
+        'Draining': { pt: 'Finalizando', es: 'Finalizando', pl: 'Kończenie pracy' },
+        'Verified': { pt: 'Verificado', es: 'Verificado', pl: 'Zweryfikowano' },
+        'Current profile': { pt: 'Perfil atual', es: 'Perfil actual', pl: 'Bieżący profil' },
+        'Shader pack': { pt: 'Pacote de shaders', es: 'Paquete de shaders', pl: 'Pakiet shaderów' },
+        'Added frames': { pt: 'Quadros adicionados', es: 'Fotogramas añadidos', pl: 'Dodane klatki' },
+        'Real only': { pt: 'Só reais', es: 'Solo reales', pl: 'Tylko rzeczywiste' },
+        'Partial intervals': { pt: 'Intervalos parciais', es: 'Intervalos parciales', pl: 'Niepełne interwały' },
+        'Late intervals': { pt: 'Intervalos atrasados', es: 'Intervalos tardíos', pl: 'Opóźnione interwały' },
+        'Multiplier': { pt: 'Multiplicador', es: 'Multiplicador', pl: 'Mnożnik' },
+        'Applies to the next compatible renderer session. Built-in controls stay independent.': { pt: 'Vale para a próxima sessão do renderizador compatível. Os controles integrados são independentes.', es: 'Se aplica a la próxima sesión del renderizador compatible. Los controles integrados son independientes.', pl: 'Dotyczy następnej sesji zgodnego renderera. Wbudowane ustawienia działają niezależnie.' },
         'Output target': { pt: 'Meta de saída', es: 'Objetivo de salida', pl: 'Docelowe FPS' },
         'Generation mode': { pt: 'Modo de geração', es: 'Modo de generación', pl: 'Tryb generowania klatek' },
         'FG Sharpen requires sharpness above zero': {
@@ -1231,7 +1273,19 @@
         generatedRate = null;
       function sampleFrames(j) {
         const now = performance.now();
+        const r = j.lsfg;
+        if (r?.session) {
+          const same = online && j.game_attached && statusData?.game_attached &&
+            j.pid === statusData.pid && r.session === sample?.session && r.state === 6 &&
+            r.pairs > 0 && r.added >= sample.flips;
+          if (same && now - sample.time < 600) return;
+          generatedRate = same && now - sample.time < 3000
+            ? (r.added - sample.flips) * 1000 / (now - sample.time) : null;
+          sample = {time: now, flips: r.added, session: r.session};
+          return;
+        }
         if (
+          sample?.session ||
           !online ||
           !j.game_attached ||
           !j.config.fg ||
@@ -1371,6 +1425,9 @@
         drs: 'Dynamic resolution',
         lfc: 'VRR compensation (LFC)',
         fg: 'Frame Generation',
+        fg_engine: 'Generation engine',
+        lsfg_flow: 'Flow',
+        lsfg_multiplier: 'Multiplier',
         fg_mode: 'Mode',
         fg_enhanced_hud: 'Enhanced HUD',
         atw: 'DualSense ATW',
@@ -1413,6 +1470,9 @@
       const labels = {
         output_res: { 0: '4K', 1080: '1080p', 1440: '1440p' },
         refresh_hz: { 0: 'Auto', 60: '60 Hz', 120: '120 Hz' },
+        fg_engine: ['ViceTuner FG', 'Lossless Scaling 4'],
+        lsfg_flow: {25: '25%', 33: '33%', 50: '50%'},
+        lsfg_multiplier: {2: '2×', 3: '3×'},
         fg_mode: modes,
         fg_depth_fx: ['Off', 'FG Sharpen', 'Depth DoF'],
         pro_taa2u: ['PSSR', 'TAA2U'],
@@ -1627,6 +1687,40 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           '</div>'
         );
       }
+      const rendererKeys = ['fg_engine', 'lsfg_flow', 'lsfg_multiplier'];
+      const rendererStates = ['No renderer connected', 'Pack missing or invalid', 'Insufficient memory',
+        'Unsupported input', 'Ready', 'History initialized', 'Active', 'Real frame fallback', 'Draining'];
+      function rendererStatus() {
+        const r = statusData.lsfg;
+        const active = online && r?.session && r.state === 6 && r.pairs > 0 && r.added > 0;
+        const label = !online ? 'Disconnected' : !r?.session ? rendererStates[0]
+          : r.state === 6 && !active ? 'Measuring FG' : rendererStates[r.state] || rendererStates[0];
+        text('lsfgState', tr(label));
+        if ($('lsfgDetails')) $('lsfgDetails').hidden = !online || !r?.session;
+        text('lsfgCurrent', online && r?.session && r.multiplier
+          ? 'Flow ' + r.flow + '% · ' + r.multiplier + '×' : '—');
+        text('lsfgPack', !online || !r?.session ? '—' : r.state === 1 ? tr('Pack missing or invalid')
+          : r.multiplier ? tr('Verified') : '—');
+        for (const key of ['added', 'direct', 'partial', 'late'])
+          text('lsfg-' + key, online && r?.session ? r[key] ?? 0 : '—');
+      }
+      function enginePanel(c) {
+        const field = (key, id) => row(tr(key), '<strong id="' + id + '">—</strong>');
+        const choice = (id, name, sub) =>
+          pick('write:config:fg_engine:' + id, id ? 5 : 2, name, sub, '', c.fg_engine === id);
+        const settings = choice(0, 'ViceTuner FG', tr('Built in · 2× and 3×')) +
+          choice(1, 'Lossless Scaling 4', '4K SDR · 2× / 3×') +
+          (c.fg_engine ? seg('lsfg_multiplier', [2, 3], '') + seg('lsfg_flow', [25, 33, 50], '') +
+            row(tr('Output target'), c.fps + ' → ' + c.fps * c.lsfg_multiplier + ' FPS') +
+            (c.fps * c.lsfg_multiplier > (c.refresh_hz || hz() || 120)
+              ? '<p class="d-warn">' + tr('FG target exceeds the refresh rate. Lower the FPS cap or switch modes.') + '</p>' : '') : '') +
+          '<p class="note">' + tr('Applies to the next compatible renderer session. Built-in controls stay independent.') + '</p>';
+        const current = '<div class="row"><strong>LSFG 4</strong><strong class="ice" id="lsfgState"></strong></div>' +
+          '<div id="lsfgDetails" hidden>' + field('Current profile', 'lsfgCurrent') + field('Shader pack', 'lsfgPack') +
+          field('Added frames', 'lsfg-added') + field('Real only', 'lsfg-direct') +
+          field('Partial intervals', 'lsfg-partial') + field('Late intervals', 'lsfg-late') + '</div>';
+        return '<div class="grid">' + box(tr('Next session'), settings) + box(tr('Renderer status'), current) + '</div>';
+      }
       function frame() {
         const c = draft();
         const modesUI = [1, 3, 0, 2]
@@ -1648,26 +1742,11 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           )
           .join('');
         return (
+          enginePanel(c) +
           '<div class="grid">' +
           box(
-            tr('Generation engine'),
+            'ViceTuner FG',
             fg() +
-              '<div class="pick flex"><span class="glyph">' +
-              icon(2) +
-              '</span><span>ViceTuner FG<small>' +
-              tr('Built in · 2× and 3×') +
-              '</small></span><strong class="ice">' +
-              tr('Selected') +
-              '</strong></div>' +
-              more(
-                '<div class="note">' +
-                  tr('Unavailable in this build. Game integration and console testing are pending.') +
-                  '</div>' +
-                  row(tr('Experimental target'), '30 → 60 FPS') +
-                  row(tr('Video'), '1080p SDR · 60 Hz') +
-                  btn('lab', tr('Enable Lossless'), '', 'disabled'),
-                'Lossless Scaling FG 4.0 · LAB',
-              ) +
               row(tr('Output target'), c.fps + ' → ' + target(c) + ' FPS') +
               fps(),
           ) +
@@ -1997,6 +2076,9 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           fps: 60,
           fg: 0,
           fg_mode: 1,
+          fg_engine: 0,
+          lsfg_flow: 33,
+          lsfg_multiplier: 2,
           fg_enhanced_hud: 0,
           fg_sharpness: 0,
           fg_depth_fx: 0,
@@ -2027,7 +2109,10 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         Object.assign(pending, patch);
         for (const k in pending) if (pending[k] === state.config[k]) delete pending[k];
         render();
-        if (!$('pending').hidden) $('pending').querySelector('details').open = true;
+        if (!$('pending').hidden) {
+          $('pending').querySelector('details').open = true;
+          if (root.classList.contains('pad')) reveal(document.activeElement);
+        }
         else toast(tr('Settings already selected.'));
       }
       function validate(c) {
@@ -2054,13 +2139,16 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         text('warning', notes.join(' '));
       }
       function telemetry() {
+        rendererStatus();
         const j = statusData,
           c = j.config,
           attached = online && j.game_attached;
         const fps = attached ? j.live_fps : 0;
-        const generated =
+        const r = j.lsfg?.session ? j.lsfg : null;
+        const generating = r ? r.state === 6 && r.pairs && r.added : c.fg;
+        const generated = r ? attached && generating && generatedRate > 0 :
           attached && c.fg && !j.fg_conflict && j.fg_reg_state & 8 && !(j.fg_reg_state & 128) && generatedRate > 0;
-        const ms = attached && j.fg_avg_dt_us && generated ? j.fg_avg_dt_us / 1000 : fps ? 1000 / fps : 0;
+        const ms = attached && !r && j.fg_avg_dt_us && generated ? j.fg_avg_dt_us / 1000 : fps ? 1000 / fps : 0;
         const display = attached ? hz() + ' Hz' + (j.vrr_on === 1 ? ' · VRR' : '') : '—';
         text(
           'connection',
@@ -2074,14 +2162,16 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         text('fps', fps ? Math.round(fps) : '—');
         text(
           'out',
-          fps && (!c.fg || generated)
-            ? Math.round(Math.min(hz(), fps * mult(c), fps + (generated ? generatedRate : 0)))
+          fps && (!generating || generated)
+            ? Math.round(Math.min(hz(), fps * (r ? r.multiplier || 1 : mult(c)), fps + (generated ? generatedRate : 0)))
             : '—',
         );
         text(
           'runtime',
           !attached
             ? tr('Waiting for game')
+            : r
+              ? generating ? 'LSFG 4 · ' + r.multiplier + '×' : tr(r.state === 6 ? 'Measuring FG' : rendererStates[r.state] || 'FG inactive')
             : c.fg && !generated
               ? generatedRate === null && j.fg_reg_state & 8
                 ? tr('Measuring FG')
@@ -2114,9 +2204,9 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           attached
             ? [
                 ms ? number(ms, 1) + ' ms' : '—',
-                generated ? mode(c) : tr('FG inactive'),
-                tr('Submissions') + ' ' + j.fg_flips,
-                tr('Skips') + ' ' + j.fg_skips,
+                r ? (generating ? 'LSFG 4' : tr('FG inactive')) : generated ? mode(c) : tr('FG inactive'),
+                r ? tr('Added frames') + ' ' + r.added : tr('Submissions') + ' ' + j.fg_flips,
+                r ? tr('Late intervals') + ' ' + r.late : tr('Skips') + ' ' + j.fg_skips,
                 j.drs_pct ? tr('Scale') + ' ' + j.drs_pct + '%' : '',
                 j.lfc_rate >= 0 ? 'LFC ' + j.lfc_rate + ' (' + j.lfc_changes + ')' : '',
               ]
@@ -2129,9 +2219,11 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
         return ms;
       }
       function restoreFocus(key) {
-        Array.from(root.querySelectorAll('[data-act],[data-key]'))
-          .find((el) => (el.dataset.act || el.dataset.key) === key)
-          ?.focus({ preventScroll: true });
+        const items = Array.from(root.querySelectorAll('[data-act],[data-key]'));
+        const prefix = key.startsWith('write:') ? key.slice(0, key.lastIndexOf(':') + 1) : null;
+        const match = items.find(el => (el.dataset.act || el.dataset.key) === key) ||
+          (prefix && items.find(el => el.dataset.act?.startsWith(prefix)));
+        focusControl(match && !match.disabled && match.getClientRects().length ? match : currentTab());
       }
       function render() {
         if (!statusData) return;
@@ -2145,7 +2237,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           wasOpen = $('pending').querySelector('details')?.open;
         $('pending').hidden = !keys.length;
         $('pending').innerHTML =
-          `<details ${wasOpen ? 'open' : ''}><summary>${tr('Pending changes')} (${keys.length})${keys.some(needsBoot) ? ' · ' + tr('Restart required') : ''}</summary>${keys.map((k) => row(tr(settingLabels[k]) || k, fmt(k, state.config[k]) + ' → ' + fmt(k, pending[k]))).join('')}</details><small>${validate(draft())}</small><div class="flex">${btn('discard', tr('Discard'))}${btn('apply', tr('Apply'), 'primary', validate(draft()) ? 'disabled' : '')}</div>`;
+          `<details ${wasOpen ? 'open' : ''}><summary>${tr('Pending changes')} (${keys.length})${keys.some(k => !rendererKeys.includes(k) && needsBoot(k)) ? ' · ' + tr('Restart required') : ''}</summary>${keys.map((k) => row(tr(settingLabels[k]) || k, fmt(k, state.config[k]) + ' → ' + fmt(k, pending[k]))).join('')}</details><small>${validate(draft())}</small><div class="flex">${btn('discard', tr('Discard'))}${btn('apply', tr('Apply'), 'primary', validate(draft()) ? 'disabled' : '')}</div>`;
         if (previous) restoreFocus(previous);
         preview();
         telemetry();
@@ -2262,7 +2354,7 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           stage(patch);
           return;
         }
-        const boot = patch && Object.keys(patch).some(needsBoot);
+        const boot = patch && Object.keys(patch).some(k => !rendererKeys.includes(k) && needsBoot(k));
         const focusKey = document.activeElement.dataset.key || document.activeElement.dataset.act;
         busy = true;
         revision++;
@@ -2278,7 +2370,9 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
           toast(
             patch && !matches(j.config, patch)
               ? tr('The console adjusted the values. Check your settings.')
-              : boot
+              : patch && Object.keys(patch).some(k => rendererKeys.includes(k)) && !boot
+                ? tr('Next session')
+                : boot
                 ? tr('Saved for the next launch.')
                 : tr('Change applied.'),
           );
@@ -2360,33 +2454,108 @@ ${box(tr('Quick controls'), fg() + fps() + presetSelect() + btn('tab:2', tr('Con
       applyLanguage();
       poll();
       setInterval(poll, 1000);
-      document.addEventListener('keydown', (e) => {
-        if (e.target.matches('input,select')) return;
-        if (e.key === 'PageUp' || e.keyCode === 33) {
-          e.preventDefault();
-          setTab(state.tab - 1);
-        } else if (e.key === 'PageDown' || e.keyCode === 34) {
-          e.preventDefault();
-          setTab(state.tab + 1);
+      // Native controls retain their normal keyboard behavior. A standard Gamepad
+      // can also edit them with left/right without opening a browser popup.
+      const currentTab = () => root.querySelector('nav [aria-current]');
+      function reveal(el) {
+        if (!el || el.closest('nav, #pending')) return;
+        const nav = root.querySelector('nav').getBoundingClientRect();
+        const pendingTop = $('pending').hidden ? innerHeight : $('pending').getBoundingClientRect().top;
+        const top = nav.top < innerHeight / 2 ? nav.bottom : 0;
+        const bottom = Math.min(pendingTop, top ? innerHeight : nav.top);
+        const b = el.getBoundingClientRect();
+        if (b.top < top + 8 || b.bottom > bottom - 8)
+          window.scrollBy(0, (b.top + b.bottom - top - bottom) / 2);
+      }
+      function focusControl(el) {
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        reveal(el);
+      }
+      function moveFocus(key) {
+        const from = document.activeElement;
+        if (!root.contains(from)) return focusControl(currentTab());
+        if (from.closest('nav') && key === 'ArrowDown')
+          return focusControl(screenEl.querySelector('button:enabled,select:enabled,input:enabled,summary'));
+        const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+        const sign = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+        const a = from.getBoundingClientRect();
+        const center = (r, x) => x ? r.left + r.width / 2 : r.top + r.height / 2;
+        let best, score = Infinity;
+        for (const el of root.querySelectorAll('button,select,input,summary,a[href]')) {
+          if (el === from || el.disabled || el.closest('[hidden],[inert]') || !el.getClientRects().length ||
+              (el.closest('details:not([open])') && !el.matches('summary')) ||
+              getComputedStyle(el).visibility !== 'visible') continue;
+          const b = el.getBoundingClientRect();
+          if (!b.width || !b.height) continue;
+          const distance = sign * (center(b, horizontal) - center(a, horizontal));
+          if (distance < 4) continue;
+          const drift = Math.abs(center(b, !horizontal) - center(a, !horizontal));
+          const gap = horizontal ? Math.max(0, b.top - a.bottom, a.top - b.bottom)
+                                 : Math.max(0, b.left - a.right, a.left - b.right);
+          const cost = distance + drift * 0.35 + gap * 4;
+          if (cost < score) { best = el; score = cost; }
         }
+        focusControl(best);
+      }
+      function navigate(key, pad = false) {
+        if (busy) return;
+        const el = document.activeElement;
+        if (key === 'PageUp' || key === 'PageDown') {
+          setTab(state.tab + (key === 'PageUp' ? -1 : 1));
+          focusControl(currentTab());
+        } else if (key === 'End' && !$('pending').hidden) {
+          focusControl($('pending').querySelector('[data-act=apply]:enabled') || $('pending').querySelector('summary'));
+        } else if (key === 'Escape') {
+          const details = el.closest('details[open]');
+          if (details) {
+            details.open = false;
+            focusControl(details.querySelector('summary'));
+          } else focusControl(currentTab());
+        } else if (key === 'Enter') {
+          if (!root.contains(el)) focusControl(currentTab());
+          else if (!el.matches('select,input')) el.click();
+        } else if (pad && el.matches('select,input[type=range]') && ['ArrowLeft','ArrowRight'].includes(key)) {
+          const step = key === 'ArrowLeft' ? -1 : 1;
+          const value = el.value;
+          if (el.matches('select')) el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + step));
+          else el.stepUp(step);
+          if (value !== el.value) el.dispatchEvent(new Event('change', { bubbles: true }));
+        } else moveFocus(key);
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented) return;
+        if (e.key === 'End' && !$('pending').hidden) {
+          e.preventDefault();
+          navigate('End');
+          return;
+        }
+        if (e.key === 'Tab') {
+          requestAnimationFrame(() => reveal(document.activeElement));
+          return;
+        }
+        if (!['PageUp','PageDown','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(e.key)) return;
+        if (e.target.matches('select,input') && e.key !== 'Escape') return;
+        e.preventDefault();
+        navigate(e.key);
       });
-      let gpPrevL = false,
-        gpPrevR = false;
+      const padKeys = {0:'Enter', 1:'Escape', 4:'PageUp', 5:'PageDown', 9:'End',
+        12:'ArrowUp', 13:'ArrowDown', 14:'ArrowLeft', 15:'ArrowRight'};
+      let held = new Set();
       setInterval(() => {
-        if (!navigator.getGamepads) return;
-        const pads = navigator.getGamepads();
-        for (let i = 0; i < pads.length; i++) {
-          const p = pads[i];
-          if (!p || !p.buttons || p.buttons.length < 6) continue;
-          const l = !!p.buttons[4].pressed,
-            r = !!p.buttons[5].pressed;
-          if (l && !gpPrevL) setTab(state.tab - 1);
-          if (r && !gpPrevR) setTab(state.tab + 1);
-          gpPrevL = l;
-          gpPrevR = r;
+        if (document.hidden || !navigator.getGamepads) return;
+        let pads;
+        try { pads = navigator.getGamepads(); } catch { return; }
+        const pad = Array.from(pads).find(p => p?.buttons);
+        const down = new Set(Object.keys(padKeys).filter(i => pad?.buttons[i]?.pressed));
+        for (const i of down) if (!held.has(i)) {
+          root.classList.add('pad');
+          navigate(padKeys[i], true);
           break;
         }
-      }, 80);
+        held = down;
+      }, 60);
+      document.addEventListener('pointerdown', () => root.classList.remove('pad'));
     </script>
   </body>
 </html>

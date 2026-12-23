@@ -17,6 +17,9 @@ async function test() {
       fps: 40,
       fg: 1,
       fg_mode: 1,
+      fg_engine: 0,
+      lsfg_multiplier: 2,
+      lsfg_flow: 33,
       refresh_hz: 0,
       res_pct: 60,
       output_res: 0,
@@ -61,7 +64,7 @@ async function test() {
     };
     let fail = false,
       offline = false;
-    await page.route('**/*', (route) => {
+    const respond = (route) => {
       const req = route.request(),
         url = new URL(req.url()).pathname;
       if (url === '/') return route.fulfill({ path: path.join(__dirname, 'index.html') });
@@ -76,7 +79,8 @@ async function test() {
         Object.assign(status[url.slice(5)] instanceof Object ? status[url.slice(5)] : status, data);
       }
       return route.fulfill({ json: { ok: true } });
-    });
+    };
+    await page.route('**/*', respond);
     const click = (act) => page.click('[data-act="' + act + '"]');
     const tab = (i) => click('tab:' + i);
     const idle = () => page.waitForFunction(() => !document.querySelector('main').inert);
@@ -180,8 +184,32 @@ async function test() {
     await click('write:config:fg_mode:3');
     await idle();
     assert.equal(config.fg_mode, 3);
-    await page.getByText('Lossless Scaling', { exact: false }).first().click();
-    assert.ok(await page.isDisabled('[data-act=lab]'));
+    assert.match(await page.innerText('#lsfgState'), /Sem renderizador/);
+    await click('write:config:fg_engine:1');
+    await click('write:config:lsfg_multiplier:3');
+    await click('write:config:lsfg_flow:50');
+    assert.equal(config.fg_engine, 0);
+    await click('apply');
+    await idle();
+    assert.deepEqual(posts.at(-1), ['/api/config', {fg_engine:1, lsfg_multiplier:3, lsfg_flow:50}]);
+    assert.equal(config.fg_mode, 3);
+    assert.equal(await page.innerText('#lsfgCurrent'), '—');
+    status.lsfg = {session:1,state:5,flow:33,multiplier:2,pairs:0,added:0,partial:0,direct:0,late:0};
+    await page.waitForSelector('#lsfgCurrent:text("Flow 33%")');
+    assert.equal(await page.getAttribute('[data-act="write:config:lsfg_multiplier:3"]','aria-pressed'),'true');
+    status.lsfg.state = 6;
+    await page.waitForSelector('#lsfgState:text("Medindo")');
+    Object.assign(status.lsfg, {pairs:4, added:4});
+    await page.waitForSelector('#lsfgState:text("Ativo")');
+    assert.equal(await page.innerText('#lsfg-added'),'4');
+    status.lsfg.state = 1;
+    status.lsfg.multiplier = 0;
+    await page.waitForSelector('#lsfgPack:text("Pacote")');
+    status.lsfg = null;
+    await page.waitForSelector('#lsfgState:text("Sem renderizador")');
+    await click('write:config:fg_engine:0');
+    await click('apply');
+    await idle();
     status.hz120 = 0;
     status.is_pro = 0;
     status.vrr_on = 0;
@@ -227,6 +255,86 @@ async function test() {
     await page.waitForSelector('#connection:text("Desconectado")');
     offline = false;
     await page.waitForSelector('#connection:text("GTA VI conectado")');
+    // A browser may supply keyboard events, a standard Gamepad, or both.
+    await page.setViewportSize({width:1920,height:1080});
+    await tab(2);
+    const focused = () => page.evaluate(() => document.activeElement.dataset.act);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await focused(), 'tab:3');
+    await page.keyboard.press('PageDown');
+    assert.equal(await focused(), 'tab:3');
+    await page.keyboard.press('PageUp');
+    assert.equal(await focused(), 'tab:2');
+    await page.evaluate(() => {
+      window.buttons = Array.from({length: 16}, () => ({pressed:false}));
+      Object.defineProperty(navigator, 'getGamepads', {value: () => [{mapping:'standard', buttons:window.buttons}]});
+    });
+    const press = async (i) => {
+      await page.evaluate(i => window.buttons[i].pressed = true, i);
+      await page.waitForTimeout(160);
+      await page.evaluate(i => window.buttons[i].pressed = false, i);
+      await page.waitForTimeout(100);
+    };
+    await press(5);
+    assert.equal(await focused(), 'tab:3');
+    await press(4);
+    assert.equal(await focused(), 'tab:2');
+    await press(13);
+    assert.match(await focused(), /^write:config:fg_engine:/);
+    await press(13);
+    assert.equal(await focused(), 'write:config:fg_engine:1');
+    await press(0);
+    await press(9);
+    assert.equal(await focused(), 'apply');
+    await press(0);
+    await idle();
+    assert.equal(config.fg_engine, 1);
+    await press(1);
+    assert.equal(await focused(), 'tab:2');
+    await press(14);
+    await press(0);
+    assert.equal(await page.getAttribute('nav [aria-current]', 'data-act'), 'tab:1');
+
+    for (const touch of [true, false]) {
+      const screen = await browser.newPage({isMobile: touch, hasTouch: touch});
+      screen.on('pageerror', e => errors.push(e));
+      await screen.route('**/*', respond);
+      await screen.goto('http://vice.test/');
+      for (const width of touch ? [320,390] : [1280,1920,3840]) {
+        await screen.setViewportSize({width, height: touch ? 844 : width * 9 / 16});
+        for (const lang of ['en','pt','es','pl']) {
+          await screen.selectOption('#headerLanguage', lang);
+          for (let i = 0; i < 5; i++) {
+            const button = screen.locator('[data-act="tab:' + i + '"]');
+            if (touch) await button.tap();
+            else await button.click();
+            const label = [width,lang,i].join('/');
+            assert.equal(await screen.getAttribute('nav [aria-current]', 'data-act'), 'tab:' + i, label);
+            assert.equal(await screen.evaluate(() => document.documentElement.scrollWidth), width, label);
+            const small = await screen.evaluate(() =>
+              [...document.querySelectorAll('#viceux :is(button,select,input,summary)')]
+                .filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43.9)
+                .map(e => e.outerHTML.slice(0,80)));
+            assert.deepEqual(small, [], label);
+            if (process.env.PREVIEW && i === 2 && lang === 'en' && [390,1920].includes(width))
+              await screen.screenshot({path:'/tmp/vice-lsfg-' + width + '.png', fullPage:touch});
+          }
+        }
+      }
+      if (touch) {
+        await screen.tap('[data-act="tab:2"]');
+        await screen.tap('[data-act="write:config:lsfg_flow:25"]');
+        await screen.tap('[data-act="write:config:fg_mode:1"]');
+        await screen.waitForSelector('#toast:not(:empty)');
+        const toast = await screen.locator('#toast').boundingBox();
+        const apply = await screen.locator('[data-act=apply]').boundingBox();
+        assert.ok(toast.y + toast.height <= apply.y);
+        await screen.tap('[data-act=apply]');
+        await screen.waitForSelector('#pending', {state:'hidden'});
+        assert.equal(config.lsfg_flow,25);
+      }
+      await screen.close();
+    }
     assert.deepEqual(errors, []);
     console.log('UI checks passed');
   } finally {
